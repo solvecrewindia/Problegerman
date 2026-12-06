@@ -1,3 +1,5 @@
+import { EXTRA_MODULES } from './extraModules.js';
+
 export const MODULE_CATEGORIES = [
   { id: 'ALL', label: 'ALL MODULES' },
   { id: 'BASICS', label: 'BASICS' },
@@ -423,4 +425,5 @@ export const MODULES = [
     badge: 'MODULE',
     description: 'Popular German wishes, proverbs, and everyday expressions.',
   },
+  ...EXTRA_MODULES,
 ];

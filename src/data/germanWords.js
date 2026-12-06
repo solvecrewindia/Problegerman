@@ -1,3 +1,5 @@
+import { EXTRA_GERMAN_WORDS } from './extraGermanWords.js';
+
 export const GERMAN_WORDS = {
   numbers: [
     { id: 'num-1', label: '1', german: 'Eins', english: 'One', aliases: ['1'] },
@@ -726,4 +728,5 @@ export const GERMAN_WORDS = {
     { id: 'ci-9', german: 'Ende gut, alles gut', english: 'All’s well that ends well' },
     { id: 'ci-10', german: 'Herzlich willkommen in Deutschland', english: 'Warmly welcome to Germany' },
   ],
+  ...EXTRA_GERMAN_WORDS,
 };

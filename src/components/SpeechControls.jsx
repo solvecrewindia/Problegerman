@@ -19,6 +19,209 @@ function collapseSpaces(text) {
   return text.replace(/\s+/g, '');
 }
 
+const GERMAN_STT_ALIASES = {
+  '0': ['null'],
+  null: ['0'],
+  '1': ['eins', 'ein', 'eine'],
+  eins: ['1', 'ein'],
+  '2': ['zwei', 'zwo'],
+  zwei: ['2', 'zwo'],
+  '3': ['drei'],
+  drei: ['3'],
+  '4': ['vier'],
+  vier: ['4'],
+  '5': ['fünf', 'fuenf'],
+  fünf: ['5'],
+  '6': ['sechs'],
+  sechs: ['6'],
+  '7': ['sieben'],
+  sieben: ['7'],
+  '8': ['acht'],
+  acht: ['8'],
+  '9': ['neun'],
+  neun: ['9'],
+  '10': ['zehn'],
+  zehn: ['10'],
+  '11': ['elf'],
+  elf: ['11'],
+  '12': ['zwölf', 'zwoelf'],
+  zwölf: ['12'],
+  '13': ['dreizehn'],
+  dreizehn: ['13'],
+  '14': ['vierzehn'],
+  vierzehn: ['14'],
+  '15': ['fünfzehn'],
+  fünfzehn: ['15'],
+  '16': ['sechzehn'],
+  sechzehn: ['16'],
+  '17': ['siebzehn'],
+  siebzehn: ['17'],
+  '18': ['achtzehn'],
+  achtzehn: ['18'],
+  '19': ['neunzehn'],
+  neunzehn: ['19'],
+  '20': ['zwanzig'],
+  zwanzig: ['20'],
+  '30': ['dreißig', 'dreissig'],
+  dreißig: ['30'],
+  '40': ['vierzig'],
+  vierzig: ['40'],
+  '50': ['fünfzig'],
+  fünfzig: ['50'],
+  '100': ['hundert', 'einhundert'],
+  hundert: ['100', 'einhundert'],
+  '1000': ['tausend', 'eintausend'],
+  tausend: ['1000', 'eintausend'],
+  seid: ['seit'],
+  seit: ['seid'],
+  das: ['dass'],
+  dass: ['das'],
+  wieder: ['wider'],
+  wider: ['wieder'],
+  viel: ['fiel'],
+  fiel: ['viel'],
+  mehr: ['meer'],
+  meer: ['mehr'],
+  war: ['wahr'],
+  wahr: ['war'],
+  ist: ['isst'],
+  isst: ['ist'],
+  bis: ['biss'],
+  biss: ['bis'],
+  man: ['mann'],
+  mann: ['man'],
+  den: ['denn'],
+  denn: ['den'],
+  wen: ['wenn'],
+  wenn: ['wen'],
+  in: ['ihn'],
+  ihn: ['in'],
+  im: ['ihm'],
+  ihm: ['im'],
+  uhr: ['ur'],
+  ur: ['uhr'],
+  mal: ['mahl'],
+  mahl: ['mal'],
+  herr: ['her'],
+  her: ['herr'],
+  weiß: ['weiss', 'weis'],
+  weiss: ['weiß', 'weis'],
+  weise: ['waise', 'weiße'],
+  waise: ['weise'],
+  seite: ['saite'],
+  saite: ['seite'],
+  rad: ['rat'],
+  rat: ['rad'],
+  bad: ['bat'],
+  bat: ['bad'],
+  gans: ['ganz'],
+  ganz: ['gans'],
+  tschüss: ['tschüß', 'tschüs', 'tschüssi'],
+  kaffee: ['cafe', 'café'],
+  café: ['kaffee', 'cafe'],
+  euro: ['€'],
+  // German alphabet letter names
+  a: ['ah'],
+  b: ['be', 'beh'],
+  c: ['ce', 'ze', 'zeh'],
+  d: ['de', 'deh'],
+  e: ['eh'],
+  f: ['ef', 'eff'],
+  g: ['ge', 'geh'],
+  h: ['ha', 'hah'],
+  i: ['ih'],
+  j: ['jot', 'jott'],
+  k: ['ka', 'kah'],
+  l: ['el', 'ell'],
+  m: ['em', 'emm'],
+  n: ['en', 'enn'],
+  o: ['oh'],
+  p: ['pe', 'peh'],
+  q: ['ku', 'kuh', 'qu'],
+  r: ['er', 'err'],
+  s: ['es', 'ess'],
+  t: ['te', 'teh'],
+  u: ['uh'],
+  v: ['vau', 'fau'],
+  w: ['we', 'weh'],
+  x: ['iks', 'ix'],
+  y: ['ypsilon', 'üpsilon'],
+  z: ['zet', 'zett'],
+  ä: ['ae', 'äh'],
+  ö: ['oe', 'öh'],
+  ü: ['ue', 'üh'],
+  ß: ['eszett', 'scharfes s'],
+};
+
+/**
+ * Generates a German phonetic key so common STT spelling variations and
+ * homophones (ä/ae, ö/oe, ü/ue, ß/ss, ph/f, v/f, ck/k, tz/z, silent h,
+ * final devoicing) map to the same representation.
+ */
+function germanPhoneticKey(text) {
+  const norm = normalizeGermanText(text);
+  if (!norm) return '';
+
+  return norm
+    .split(' ')
+    .map((token) =>
+      token
+        .replace(/äu|eu/g, 'oi')
+        .replace(/ae|ä/g, 'e')
+        .replace(/oe|ö/g, 'o')
+        .replace(/ue|ü/g, 'u')
+        .replace(/ß/g, 'ss')
+        .replace(/sch/g, 'sh')
+        .replace(/chs/g, 'ks')
+        .replace(/ph/g, 'f')
+        .replace(/qu/g, 'kw')
+        .replace(/ck/g, 'k')
+        .replace(/tz|ts/g, 'z')
+        .replace(/dt|th/g, 't')
+        .replace(/ai|ay|ey/g, 'ei')
+        .replace(/ie/g, 'i')
+        .replace(/v/g, 'f')
+        .replace(/x/g, 'ks')
+        .replace(/([aeiou])h/g, '$1')
+        .replace(/b$/g, 'p')
+        .replace(/d$/g, 't')
+        .replace(/g$/g, 'k')
+        .replace(/(.)\1+/g, '$1')
+    )
+    .join(' ');
+}
+
+function expandSlashTargets(rawTarget) {
+  const clean = (rawTarget || '').trim();
+  if (!clean) return [];
+  const parts = clean
+    .split(/[\/|]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return parts.length > 1 ? [clean, ...parts] : [clean];
+}
+
+function expandTokenAliases(normText) {
+  const tokens = normText.split(' ').filter(Boolean);
+  if (tokens.length === 0) return [normText];
+
+  let variants = [''];
+  for (const token of tokens) {
+    const aliasList = GERMAN_STT_ALIASES[token] || [];
+    const options = [token, ...aliasList];
+    const next = [];
+    for (const prefix of variants) {
+      for (const opt of options) {
+        next.push(prefix ? `${prefix} ${opt}` : opt);
+        if (next.length >= 24) break;
+      }
+      if (next.length >= 24) break;
+    }
+    variants = next;
+  }
+  return variants;
+}
+
 function levenshtein(a, b) {
   const m = a.length;
   const n = b.length;
@@ -46,34 +249,78 @@ function isSingleTranscriptMatch(spokenRaw, targets) {
   const spoken = normalizeGermanText(spokenRaw);
   if (!spoken) return false;
 
-  const spokenEs = spoken.replace(/ß/g, 'ss');
-  const spokenCollapsed = collapseSpaces(spokenEs);
+  const spokenVariants = expandTokenAliases(spoken);
 
   return targets.some((target) => {
     const targetEs = target.replace(/ß/g, 'ss');
     const targetCollapsed = collapseSpaces(targetEs);
+    const targetPhonetic = germanPhoneticKey(target);
+    const targetPhoneticCollapsed = collapseSpaces(targetPhonetic);
 
-    // 1. Exact normalized match (preserving ä, ö, ü, ß) or ß<->ss equivalence
-    if (spoken === target || spokenEs === targetEs) return true;
+    return spokenVariants.some((variant) => {
+      const spokenEs = variant.replace(/ß/g, 'ss');
+      const spokenCollapsed = collapseSpaces(spokenEs);
+      const spokenPhonetic = germanPhoneticKey(variant);
+      const spokenPhoneticCollapsed = collapseSpaces(spokenPhonetic);
 
-    // 2. Compound-word spacing tolerance (e.g. "auf wiedersehen" vs "aufwiedersehen")
-    if (targetCollapsed.length >= 4 && spokenCollapsed === targetCollapsed) {
-      return true;
-    }
+      // 1. Exact normalized match or ß<->ss equivalence
+      if (variant === target || spokenEs === targetEs) return true;
 
-    // 3. Mild acoustic/STT variance tolerance for multi-word phrases
-    if (target.includes(' ') && targetEs.length >= 8) {
-      const dist = levenshtein(spokenEs, targetEs);
-      const similarity = 1 - dist / Math.max(spokenEs.length, targetEs.length);
-      if (similarity >= 0.84) return true;
-    }
+      // 2. German phonetic / homophone match
+      if (
+        targetPhonetic &&
+        (spokenPhonetic === targetPhonetic ||
+          (targetPhoneticCollapsed.length >= 3 &&
+            spokenPhoneticCollapsed === targetPhoneticCollapsed))
+      ) {
+        return true;
+      }
 
-    return false;
+      // 3. Compound-word spacing tolerance (e.g. "auf wiedersehen" vs "aufwiedersehen")
+      if (targetCollapsed.length >= 4 && spokenCollapsed === targetCollapsed) {
+        return true;
+      }
+
+      // 4. Gentle Levenshtein/phonetic tolerance for single words (>= 4 chars)
+      if (!target.includes(' ') && targetEs.length >= 4) {
+        const dist = levenshtein(spokenEs, targetEs);
+        const maxLen = Math.max(spokenEs.length, targetEs.length);
+        if (targetEs.length <= 6 && dist <= 1) return true;
+        if (targetEs.length >= 7 && 1 - dist / maxLen >= 0.78) return true;
+
+        if (targetPhoneticCollapsed.length >= 4) {
+          const pDist = levenshtein(
+            spokenPhoneticCollapsed,
+            targetPhoneticCollapsed
+          );
+          if (pDist <= 1) return true;
+        }
+      }
+
+      // 5. Mild acoustic/STT variance tolerance for multi-word phrases
+      if (target.includes(' ') && targetEs.length >= 6) {
+        const dist = levenshtein(spokenEs, targetEs);
+        const similarity = 1 - dist / Math.max(spokenEs.length, targetEs.length);
+        if (similarity >= 0.8) return true;
+
+        if (targetPhonetic.length >= 5) {
+          const pDist = levenshtein(spokenPhonetic, targetPhonetic);
+          const pSim =
+            1 - pDist / Math.max(spokenPhonetic.length, targetPhonetic.length);
+          if (pSim >= 0.82) return true;
+        }
+      }
+
+      return false;
+    });
   });
 }
 
 function isGermanMatch(transcripts, expectedWord, aliases = []) {
-  const targets = [expectedWord, ...aliases]
+  const expanded = [expectedWord, ...aliases].flatMap((t) =>
+    expandSlashTargets(t)
+  );
+  const targets = expanded
     .map((t) => normalizeGermanText(t))
     .filter(Boolean);
 
@@ -126,9 +373,11 @@ export default function SpeechControls({
 
   const recognitionRef = useRef(null);
   const isMountedRef = useRef(true);
-  const gotFinalResultRef = useRef(false);
   const gotErrorRef = useRef(false);
-  const latestInterimRef = useRef('');
+  const hasEvaluatedRef = useRef(false);
+  const latestTranscriptsRef = useRef([]);
+  const initialTimeoutRef = useRef(null);
+  const silenceTimeoutRef = useRef(null);
 
   const ttsSupported =
     typeof window !== 'undefined' && 'speechSynthesis' in window;
@@ -156,11 +405,23 @@ export default function SpeechControls({
     };
   }, [ttsSupported]);
 
+  const clearListeningTimers = useCallback(() => {
+    if (initialTimeoutRef.current) {
+      clearTimeout(initialTimeoutRef.current);
+      initialTimeoutRef.current = null;
+    }
+    if (silenceTimeoutRef.current) {
+      clearTimeout(silenceTimeoutRef.current);
+      silenceTimeoutRef.current = null;
+    }
+  }, []);
+
   const stopAllAudioAndMic = useCallback(() => {
+    clearListeningTimers();
     stopGermanSpeech();
     setIsSpeaking(false);
     setInterimText('');
-    latestInterimRef.current = '';
+    latestTranscriptsRef.current = [];
     if (recognitionRef.current) {
       try {
         recognitionRef.current.abort();
@@ -170,7 +431,7 @@ export default function SpeechControls({
       recognitionRef.current = null;
     }
     setIsListening(false);
-  }, []);
+  }, [clearListeningTimers]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -186,6 +447,10 @@ export default function SpeechControls({
 
   const evaluateTranscripts = useCallback(
     (transcripts) => {
+      if (hasEvaluatedRef.current) return;
+      hasEvaluatedRef.current = true;
+      clearListeningTimers();
+
       const primaryTranscript = transcripts[0] || '';
       const matched = isGermanMatch(transcripts, word.german, word.aliases);
 
@@ -206,7 +471,7 @@ export default function SpeechControls({
       onFeedbackChange(result);
       onEvaluated?.(result);
     },
-    [onEvaluated, onFeedbackChange, word.aliases, word.german]
+    [clearListeningTimers, onEvaluated, onFeedbackChange, word.aliases, word.german]
   );
 
   const handleListen = useCallback(() => {
@@ -265,6 +530,7 @@ export default function SpeechControls({
     }
 
     if (isListening && recognitionRef.current) {
+      clearListeningTimers();
       try {
         recognitionRef.current.stop();
       } catch {
@@ -273,69 +539,137 @@ export default function SpeechControls({
       return;
     }
 
+    clearListeningTimers();
     stopGermanSpeech();
     setIsSpeaking(false);
     setSpeechError('');
     setInterimText('');
-    latestInterimRef.current = '';
-    gotFinalResultRef.current = false;
+    latestTranscriptsRef.current = [];
+    hasEvaluatedRef.current = false;
     gotErrorRef.current = false;
 
     try {
       const recognition = new SpeechRecognitionAPI();
       recognition.lang = 'de-DE';
       recognition.interimResults = true;
-      recognition.maxAlternatives = 5;
-      recognition.continuous = false;
+      recognition.maxAlternatives = 8;
+      recognition.continuous = true;
 
       recognitionRef.current = recognition;
 
-      recognition.onstart = () => {
-        if (isMountedRef.current) {
-          setIsListening(true);
-          onFeedbackChange(null);
-        }
-      };
-
-      recognition.onresult = (event) => {
-        if (!isMountedRef.current) return;
-
-        let interimCombined = '';
-        const finalTranscripts = [];
-
-        for (let i = event.resultIndex; i < event.results.length; i += 1) {
-          const result = event.results[i];
-          if (result.isFinal) {
-            gotFinalResultRef.current = true;
-            for (let k = 0; k < result.length; k += 1) {
-              const t = result[k]?.transcript?.trim();
-              if (t) finalTranscripts.push(t);
-            }
-          } else {
-            const t = result[0]?.transcript?.trim();
-            if (t) interimCombined += (interimCombined ? ' ' : '') + t;
-          }
-        }
-
-        if (interimCombined) {
-          latestInterimRef.current = interimCombined;
-          setInterimText(interimCombined);
-        }
-
-        if (finalTranscripts.length > 0) {
-          setInterimText('');
-          latestInterimRef.current = '';
-          evaluateTranscripts(finalTranscripts);
+      const finishListening = () => {
+        clearListeningTimers();
+        if (recognitionRef.current) {
           try {
-            recognition.stop();
+            recognitionRef.current.stop();
           } catch {
             // Ignore stop error
           }
         }
       };
 
+      recognition.onstart = () => {
+        if (!isMountedRef.current) return;
+        setIsListening(true);
+        onFeedbackChange(null);
+
+        // 7s initial listening window if user hasn't spoken yet
+        initialTimeoutRef.current = setTimeout(() => {
+          if (!isMountedRef.current || hasEvaluatedRef.current) return;
+          if (latestTranscriptsRef.current.length > 0) {
+            finishListening();
+          } else {
+            gotErrorRef.current = true;
+            setSpeechError('No speech heard. Try again.');
+            finishListening();
+          }
+        }, 7000);
+      };
+
+      recognition.onresult = (event) => {
+        if (!isMountedRef.current || hasEvaluatedRef.current) return;
+
+        // Speech detected: clear initial 7s timeout and reset 1.5s silence timer
+        if (initialTimeoutRef.current) {
+          clearTimeout(initialTimeoutRef.current);
+          initialTimeoutRef.current = null;
+        }
+        if (silenceTimeoutRef.current) {
+          clearTimeout(silenceTimeoutRef.current);
+          silenceTimeoutRef.current = null;
+        }
+
+        const primaryParts = [];
+        const altSets = [];
+        const segmentCandidates = [];
+
+        for (let i = 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const primary = result[0]?.transcript?.trim();
+          if (primary) primaryParts.push(primary);
+
+          const alts = [];
+          for (let k = 0; k < result.length; k += 1) {
+            const t = result[k]?.transcript?.trim();
+            if (t && !alts.includes(t)) {
+              alts.push(t);
+              segmentCandidates.push(t);
+            }
+          }
+          if (alts.length > 0) altSets.push(alts);
+        }
+
+        const combinedPrimary = primaryParts.join(' ').trim();
+        const combinedAlternatives = [];
+        if (combinedPrimary) combinedAlternatives.push(combinedPrimary);
+
+        // Combine top alternatives across segments for multi-word phrases
+        const maxAltCount = altSets.reduce(
+          (max, set) => Math.max(max, set.length),
+          0
+        );
+        for (let k = 0; k < maxAltCount; k += 1) {
+          const phrase = altSets
+            .map((set) => set[k] || set[0])
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+          if (phrase && !combinedAlternatives.includes(phrase)) {
+            combinedAlternatives.push(phrase);
+          }
+        }
+        for (const seg of segmentCandidates) {
+          if (!combinedAlternatives.includes(seg)) {
+            combinedAlternatives.push(seg);
+          }
+        }
+
+        if (combinedPrimary) {
+          setInterimText(combinedPrimary);
+          latestTranscriptsRef.current = combinedAlternatives;
+        }
+
+        // Instant match: if live speech already matches target word/phrase, pass immediately
+        if (
+          combinedAlternatives.length > 0 &&
+          isGermanMatch(combinedAlternatives, word.german, word.aliases)
+        ) {
+          setInterimText('');
+          evaluateTranscripts(combinedAlternatives);
+          finishListening();
+          return;
+        }
+
+        // Otherwise wait 1.5s of silence after speech so multi-word phrases aren't cut off
+        silenceTimeoutRef.current = setTimeout(() => {
+          if (!isMountedRef.current || hasEvaluatedRef.current) return;
+          finishListening();
+        }, 1500);
+      };
+
       recognition.onerror = (event) => {
         if (!isMountedRef.current) return;
+        clearListeningTimers();
         gotErrorRef.current = true;
         setIsListening(false);
         setInterimText('');
@@ -364,15 +698,16 @@ export default function SpeechControls({
 
       recognition.onend = () => {
         if (!isMountedRef.current) return;
+        clearListeningTimers();
         setIsListening(false);
         recognitionRef.current = null;
 
-        if (!gotFinalResultRef.current && !gotErrorRef.current) {
-          if (latestInterimRef.current) {
-            const fallback = latestInterimRef.current;
-            latestInterimRef.current = '';
+        if (!hasEvaluatedRef.current && !gotErrorRef.current) {
+          if (latestTranscriptsRef.current.length > 0) {
+            const collected = latestTranscriptsRef.current;
+            latestTranscriptsRef.current = [];
             setInterimText('');
-            evaluateTranscripts([fallback]);
+            evaluateTranscripts(collected);
           } else {
             setSpeechError('Could not hear clearly. Try again.');
           }
@@ -381,15 +716,19 @@ export default function SpeechControls({
 
       recognition.start();
     } catch {
+      clearListeningTimers();
       setIsListening(false);
       setSpeechError('Could not start microphone.');
     }
   }, [
     SpeechRecognitionAPI,
+    clearListeningTimers,
     evaluateTranscripts,
     isListening,
     onFeedbackChange,
     sttSupported,
+    word.aliases,
+    word.german,
   ]);
 
   // Notify parent of current mascot mood based on live speech state
