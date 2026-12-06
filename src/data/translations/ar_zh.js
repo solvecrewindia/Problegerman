@@ -733,9 +733,9 @@ export const WORD_MEANINGS_AR = {
 
 export const UI_TEXT_AR = {
   searchPlaceholder: 'ماذا تريد أن تتعلم؟',
-  heroTitle: 'تعلّم الألمانية وتحدثها بسهولة',
+  heroTitle: 'تعلّم الألمانية A1 وتحدثها بسهولة',
   heroSubtitle:
-    'تدريب مجاني على النطق الألماني مع صوت واضح، ودليل نطق بلغتك، وتقييم فوري عبر الميكروفون.',
+    'تدريب مجاني على نطق الألمانية A1 مع صوت واضح، ودليل نطق بلغتك، وتقييم فوري عبر الميكروفون.',
   fromLabel: 'من:',
   back: 'رجوع',
   listen: 'استمع',
@@ -1497,8 +1497,8 @@ export const WORD_MEANINGS_ZH = {
 
 export const UI_TEXT_ZH = {
   searchPlaceholder: '你想学习什么？',
-  heroTitle: '轻松学说流利德语',
-  heroSubtitle: '免费德语发音练习，提供清晰朗读、母语注音指南和实时语音检测。',
+  heroTitle: '轻松学说德语 A1',
+  heroSubtitle: '免费德语 A1 发音练习，提供清晰朗读、母语注音指南和实时语音检测。',
   fromLabel: '母语：',
   back: '返回',
   listen: '听发音',

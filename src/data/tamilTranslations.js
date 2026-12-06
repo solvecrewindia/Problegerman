@@ -753,9 +753,9 @@ export function getWordMeaning(word, sourceLang) {
 export const UI_TEXT = {
   en: {
     searchPlaceholder: 'What you want to learn?',
-    heroTitle: 'Learn & Speak German Easily',
+    heroTitle: 'Learn & Speak German A1 Easily',
     heroSubtitle:
-      'Free German pronunciation practice with clear audio, easy speaking exercises, and instant voice feedback.',
+      'Free German A1 pronunciation practice with clear audio, easy speaking exercises, and instant voice feedback.',
     fromLabel: 'From:',
     back: 'Back',
     listen: 'Listen',
@@ -783,9 +783,9 @@ export const UI_TEXT = {
   },
   ta: {
     searchPlaceholder: 'எதைக் கற்க விரும்புகிறீர்கள்?',
-    heroTitle: 'எளிதாக ஜெர்மன் கற்றுப் பேசுங்கள்',
+    heroTitle: 'எளிதாக ஜெர்மன் A1 கற்றுப் பேசுங்கள்',
     heroSubtitle:
-      'தெளிவான ஒலி, உங்கள் மொழி உச்சரிப்பு வழிகாட்டி மற்றும் உடனடி குரல் பயிற்சியுடன் இலவச ஜெர்மன் பேச்சுப் பயிற்சி.',
+      'தெளிவான ஒலி, உங்கள் மொழி உச்சரிப்பு வழிகாட்டி மற்றும் உடனடி குரல் பயிற்சியுடன் இலவச ஜெர்மன் A1 பேச்சுப் பயிற்சி.',
     fromLabel: 'மொழி:',
     back: 'பின்செல்',
     listen: 'கேள்',

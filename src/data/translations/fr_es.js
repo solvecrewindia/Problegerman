@@ -1466,9 +1466,9 @@ export const WORD_MEANINGS_ES = {
 
 export const UI_TEXT_FR = {
   searchPlaceholder: 'Que voulez-vous apprendre ?',
-  heroTitle: 'Apprenez et parlez allemand facilement',
+  heroTitle: 'Apprenez et parlez allemand A1 facilement',
   heroSubtitle:
-    'Entraînement gratuit à la prononciation allemande avec audio clair, guide phonétique et retour vocal instantané.',
+    'Entraînement gratuit à la prononciation de l’allemand A1 avec audio clair, guide phonétique et retour vocal instantané.',
   fromLabel: 'Depuis :',
   back: 'Retour',
   listen: 'Écouter',
@@ -1497,9 +1497,9 @@ export const UI_TEXT_FR = {
 
 export const UI_TEXT_ES = {
   searchPlaceholder: '¿Qué quieres aprender?',
-  heroTitle: 'Aprende y habla alemán fácilmente',
+  heroTitle: 'Aprende y habla alemán A1 fácilmente',
   heroSubtitle:
-    'Práctica gratuita de pronunciación alemana con audio claro, guía fonética y respuesta instantánea por voz.',
+    'Práctica gratuita de pronunciación de alemán A1 con audio claro, guía fonética y respuesta instantánea por voz.',
   fromLabel: 'Desde:',
   back: 'Volver',
   listen: 'Escuchar',
