@@ -1,0 +1,20 @@
+{
+  "name": "Proble German",
+  "short_name": "Proble German",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#FFCE00",
+  "icons": [
+    {
+      "src": "/icons/pwa-192x192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/pwa-512x512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
