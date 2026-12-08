@@ -15,22 +15,6 @@ import {
 import brandAmbassadorImg from './Icons/brandambassador.png';
 import logoDark from './Icons/logo-dark.png';
 
-function SkeletonCard() {
-  return (
-    <div className="module-skeleton-card" aria-hidden="true">
-      <div className="module-skeleton-banner" />
-      <div className="module-skeleton-body">
-        <div className="module-skeleton-title" />
-        <div className="module-skeleton-title short" />
-        <div className="module-skeleton-footer">
-          <div className="module-skeleton-meta" />
-          <div className="module-skeleton-badge" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
   const [selectedModuleId, setSelectedModuleId] = useState(null);
   const [initialWordIndex, setInitialWordIndex] = useState(0);
@@ -40,7 +24,6 @@ export default function App() {
   const [sourceLang, setSourceLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
-  const [splashWithWave, setSplashWithWave] = useState(false);
   const splashTimersRef = useRef([]);
 
   const clearSplashTimers = () => {
@@ -51,14 +34,25 @@ export default function App() {
   const strings = getUIText(sourceLang);
   const rtl = isRtlLanguage(sourceLang);
 
-  useEffect(() => {
-    const fadeTimer = window.setTimeout(() => {
+  const triggerLoadingScreen = (durationMs = 1000, onReady = null) => {
+    clearSplashTimers();
+    setIsLoading(true);
+    setShowSplash(true);
+
+    const readyTimer = window.setTimeout(() => {
+      onReady?.();
       setIsLoading(false);
-    }, 700);
-    const unmountTimer = window.setTimeout(() => {
+    }, durationMs);
+
+    const hideTimer = window.setTimeout(() => {
       setShowSplash(false);
-    }, 1050);
-    splashTimersRef.current = [fadeTimer, unmountTimer];
+    }, durationMs + 350);
+
+    splashTimersRef.current = [readyTimer, hideTimer];
+  };
+
+  useEffect(() => {
+    triggerLoadingScreen(1300);
     return () => {
       clearSplashTimers();
     };
@@ -124,26 +118,13 @@ export default function App() {
   };
 
   const handleVoiceNavigate = (moduleId, wordIndex = 0) => {
-    clearSplashTimers();
     stopGermanSpeech();
-    setSplashWithWave(true);
-    setIsLoading(true);
-    setShowSplash(true);
-
-    const navigateTimer = window.setTimeout(() => {
+    triggerLoadingScreen(1000, () => {
       setSelectedModuleId(moduleId);
       setInitialWordIndex(wordIndex);
       setNavToken((prev) => prev + 1);
       window.scrollTo({ top: 0 });
-      setIsLoading(false);
-    }, 1000);
-
-    const hideTimer = window.setTimeout(() => {
-      setShowSplash(false);
-      setSplashWithWave(false);
-    }, 1350);
-
-    splashTimersRef.current = [navigateTimer, hideTimer];
+    });
   };
 
   const handleSearchChange = (value) => {
@@ -162,22 +143,11 @@ export default function App() {
           role="status"
           aria-label="Loading Proble German"
         >
-          <div className="app-splash-content">
-            <img
-              src={logoDark}
-              alt="Proble"
-              className="app-splash-logo"
-            />
-            {splashWithWave && (
-              <span className="voice-wave app-splash-wave" aria-hidden="true">
-                <span className="voice-wave-bar" />
-                <span className="voice-wave-bar" />
-                <span className="voice-wave-bar" />
-                <span className="voice-wave-bar" />
-                <span className="voice-wave-bar" />
-              </span>
-            )}
-          </div>
+          <img
+            src={logoDark}
+            alt="Proble"
+            className="app-splash-logo"
+          />
         </div>
       )}
 
@@ -248,14 +218,7 @@ export default function App() {
           </div>
 
           <main className="modules-section" aria-label="Learning Modules">
-            {isLoading ? (
-              <div className="modules-grid" aria-label="Loading modules">
-                <SkeletonCard />
-                <SkeletonCard />
-                <SkeletonCard />
-                <SkeletonCard />
-              </div>
-            ) : filteredModules.length > 0 ? (
+            {filteredModules.length > 0 ? (
               <div className="modules-grid">
                 {filteredModules.map((mod) => (
                   <ModuleCard
