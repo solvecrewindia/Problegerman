@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { getUIText } from '../data/translations/index.js';
 import { playCorrectSound, playWrongSound } from '../utils/soundEffects.js';
-import { AIVoiceVisualizer } from './ui/interactive-ai-voice-assistant-audio-visualizer.jsx';
 
 /**
  * Normalizes German text for comparison against Web Speech API transcripts,
@@ -728,7 +727,6 @@ export default function SpeechControls({
         }
       };
 
-      setIsListening(true);
       recognition.start();
     } catch {
       clearListeningTimers();
@@ -789,37 +787,33 @@ export default function SpeechControls({
           onClick={handleListen}
           disabled={!ttsSupported}
         >
-          {isSpeaking ? (
-            <AIVoiceVisualizer state="speaking" size="xs" bars={5} />
-          ) : (
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M11 5L6 9H3V15H6L11 19V5Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M15.54 8.46C16.48 9.4 17 10.67 17 12C17 13.33 16.48 14.6 15.54 15.54"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M18.36 5.64C20.05 7.33 21 9.61 21 12C21 14.39 20.05 16.67 18.36 18.36"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M11 5L6 9H3V15H6L11 19V5Z"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M15.54 8.46C16.48 9.4 17 10.67 17 12C17 13.33 16.48 14.6 15.54 15.54"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M18.36 5.64C20.05 7.33 21 9.61 21 12C21 14.39 20.05 16.67 18.36 18.36"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
           <span>
             {isSpeaking
               ? isSlowSpeaking
@@ -836,11 +830,35 @@ export default function SpeechControls({
           className={`speech-btn speech-btn-speak ${isListening ? 'is-listening' : ''}`}
           onClick={handleSpeak}
         >
-          <AIVoiceVisualizer
-            state={isListening ? 'listening' : 'idle'}
-            size="xs"
-            bars={5}
-          />
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="9"
+              y="3"
+              width="6"
+              height="11"
+              rx="3"
+              stroke="currentColor"
+              strokeWidth="2"
+            />
+            <path
+              d="M5 11C5 14.87 8.13 18 12 18C15.87 18 19 14.87 19 11"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M12 18V21M9 21H15"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
           <span>
             {isListening
               ? strings.listeningTapStop

@@ -6,7 +6,6 @@ import {
   WORD_MEANINGS_BY_LANG,
 } from '../data/translations/index.js';
 import { stopGermanSpeech } from './SpeechControls.jsx';
-import { AIVoiceVisualizer } from './ui/interactive-ai-voice-assistant-audio-visualizer.jsx';
 
 const LANG_TO_BCP47 = {
   en: 'en-US',
@@ -326,6 +325,53 @@ function findBestWordMatch(transcripts, sourceLang) {
   return best;
 }
 
+function VoiceWaveBars() {
+  return (
+    <span className="voice-wave" aria-hidden="true">
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+    </span>
+  );
+}
+
+function MicFabIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      className="floating-voice-mic-svg"
+      aria-hidden="true"
+    >
+      <rect
+        x="9"
+        y="3"
+        width="6"
+        height="11"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M5 10.5C5 14.366 8.134 17.5 12 17.5C15.866 17.5 19 14.366 19 10.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 17.5V21M8.5 21H15.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
   const SpeechRecognitionAPI =
     typeof window !== 'undefined'
@@ -333,13 +379,11 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       : null;
 
   const [isListening, setIsListening] = useState(false);
-  const [isThinking, setIsThinking] = useState(false);
   const [noticeText, setNoticeText] = useState('');
 
   const recognitionRef = useRef(null);
   const noticeTimerRef = useRef(null);
   const silenceTimerRef = useRef(null);
-  const thinkTimerRef = useRef(null);
   const isMountedRef = useRef(true);
 
   const clearNoticeTimer = useCallback(() => {
@@ -377,9 +421,6 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       isMountedRef.current = false;
       clearNoticeTimer();
       clearSilenceTimer();
-      if (thinkTimerRef.current) {
-        window.clearTimeout(thinkTimerRef.current);
-      }
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -475,13 +516,7 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
 
           if (match) {
             setNoticeText('');
-            setIsListening(false);
-            setIsThinking(true);
-            thinkTimerRef.current = window.setTimeout(() => {
-              if (!isMountedRef.current) return;
-              setIsThinking(false);
-              onNavigate(match.moduleId, match.wordIndex);
-            }, 350);
+            onNavigate(match.moduleId, match.wordIndex);
           } else {
             showNotice(
               primary
@@ -578,13 +613,7 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
           }
           title="Speak a word to jump directly to its study card"
         >
-          <AIVoiceVisualizer
-            state={
-              isListening ? 'listening' : isThinking ? 'thinking' : 'idle'
-            }
-            size="sm"
-            bars={5}
-          />
+          {isListening ? <VoiceWaveBars /> : <MicFabIcon />}
         </button>
       </div>
     </div>
