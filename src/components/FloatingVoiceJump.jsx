@@ -1,0 +1,605 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MODULES } from '../data/modules.js';
+import { GERMAN_WORDS } from '../data/germanWords.js';
+import {
+  MODULE_TITLES_BY_LANG,
+  WORD_MEANINGS_BY_LANG,
+} from '../data/translations/index.js';
+import { stopGermanSpeech } from './SpeechControls.jsx';
+
+const LANG_TO_BCP47 = {
+  en: 'en-US',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  ml: 'ml-IN',
+  kn: 'kn-IN',
+  hi: 'hi-IN',
+  fr: 'fr-FR',
+  es: 'es-ES',
+  ur: 'ur-PK',
+  ar: 'ar-SA',
+  ja: 'ja-JP',
+  zh: 'zh-CN',
+};
+
+const QUERY_SYNONYMS = {
+  hi: ['hello'],
+  hey: ['hello'],
+  hii: ['hello'],
+  hlo: ['hello'],
+  thanks: ['thank you'],
+  'thank u': ['thank you'],
+  thx: ['thank you'],
+  ty: ['thank you'],
+  goodbye: ['goodbye', 'bye'],
+  'good bye': ['goodbye', 'bye'],
+  'bye bye': ['bye', 'goodbye'],
+  ok: ['okay'],
+  okay: ['ok'],
+  'how are u': ['how are you'],
+  'im fine': ['i am fine'],
+  "i'm fine": ['i am fine'],
+  'you are welcome': ["you're welcome", 'please'],
+  "you're welcome": ['please'],
+  '1': ['one'],
+  '2': ['two'],
+  '3': ['three'],
+  '4': ['four'],
+  '5': ['five'],
+  '6': ['six'],
+  '7': ['seven'],
+  '8': ['eight'],
+  '9': ['nine'],
+  '10': ['ten'],
+  '11': ['eleven'],
+  '12': ['twelve'],
+  '13': ['thirteen'],
+  '14': ['fourteen'],
+  '15': ['fifteen'],
+  '16': ['sixteen'],
+  '17': ['seventeen'],
+  '18': ['eighteen'],
+  '19': ['nineteen'],
+  '20': ['twenty'],
+  one: ['1'],
+  two: ['2'],
+  three: ['3'],
+  four: ['4'],
+  five: ['5'],
+  six: ['6'],
+  seven: ['7'],
+  eight: ['8'],
+  nine: ['9'],
+  ten: ['10'],
+};
+
+function normalizeText(text) {
+  return (text || '')
+    .normalize('NFC')
+    .toLocaleLowerCase()
+    .replace(/[.,!?;:"'„“‚‘()\-–—]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitVariants(raw) {
+  const clean = (raw || '').trim();
+  if (!clean) return [];
+  const parts = clean
+    .split(/[\/|]/)
+    .map((p) => normalizeText(p))
+    .filter(Boolean);
+  const full = normalizeText(clean);
+  return full && !parts.includes(full) ? [full, ...parts] : parts;
+}
+
+function expandSpokenVariants(transcripts) {
+  const seen = new Set();
+  const out = [];
+  const add = (val) => {
+    const norm = normalizeText(val);
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      out.push(norm);
+    }
+  };
+
+  for (const t of transcripts) {
+    const norm = normalizeText(t);
+    if (!norm) continue;
+    add(norm);
+
+    const directSyns = QUERY_SYNONYMS[norm];
+    if (directSyns) {
+      directSyns.forEach(add);
+    }
+
+    // Strip common voice command prefixes like "go to ...", "open ...", "search ..."
+    const stripped = norm.replace(
+      /^(go to|open|show|find|search|learn|practice)\s+/i,
+      ''
+    );
+    if (stripped !== norm) {
+      add(stripped);
+      if (QUERY_SYNONYMS[stripped]) {
+        QUERY_SYNONYMS[stripped].forEach(add);
+      }
+    }
+  }
+
+  return out;
+}
+
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= n; j += 1) dp[0][j] = j;
+
+  for (let i = 1; i <= m; i += 1) {
+    for (let j = 1; j <= n; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + cost
+      );
+    }
+  }
+  return dp[m][n];
+}
+
+function hasWholePhrase(haystack, needle) {
+  if (!haystack || !needle) return false;
+  return ` ${haystack} `.includes(` ${needle} `);
+}
+
+function findBestWordMatch(transcripts, sourceLang) {
+  const queries = expandSpokenVariants(transcripts);
+  if (queries.length === 0) return null;
+
+  const localizedWords = WORD_MEANINGS_BY_LANG[sourceLang] || {};
+  const localizedTitles = MODULE_TITLES_BY_LANG[sourceLang] || {};
+
+  let best = null;
+
+  const consider = (candidate) => {
+    if (
+      !best ||
+      candidate.score > best.score ||
+      (candidate.score === best.score &&
+        candidate.targetLen < best.targetLen)
+    ) {
+      best = candidate;
+    }
+  };
+
+  for (const mod of MODULES) {
+    const words = GERMAN_WORDS[mod.id] || [];
+
+    for (let idx = 0; idx < words.length; idx += 1) {
+      const w = words[idx];
+      const meaningTargets = [
+        ...splitVariants(w.english),
+        ...splitVariants(localizedWords[w.id]),
+      ];
+      const germanTargets = [
+        ...splitVariants(w.german),
+        ...(w.aliases || []).flatMap((a) => splitVariants(a)),
+      ];
+      const labelTargets = w.label ? [normalizeText(w.label)] : [];
+
+      for (const q of queries) {
+        for (const t of meaningTargets) {
+          if (q === t) {
+            consider({
+              score: 100,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: idx,
+              word: w,
+            });
+          } else if (q.length >= 2 && hasWholePhrase(t, q)) {
+            consider({
+              score: 72,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: idx,
+              word: w,
+            });
+          } else if (t.length >= 2 && hasWholePhrase(q, t)) {
+            consider({
+              score: 62,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: idx,
+              word: w,
+            });
+          } else if (
+            !q.includes(' ') &&
+            !t.includes(' ') &&
+            q.length >= 4 &&
+            t.length >= 4
+          ) {
+            const dist = levenshtein(q, t);
+            const sim = 1 - dist / Math.max(q.length, t.length);
+            if (sim >= 0.8) {
+              consider({
+                score: 48 + sim * 10,
+                targetLen: t.length,
+                moduleId: mod.id,
+                wordIndex: idx,
+                word: w,
+              });
+            }
+          }
+        }
+
+        for (const t of germanTargets) {
+          if (q === t) {
+            consider({
+              score: 96,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: idx,
+              word: w,
+            });
+          } else if (q.length >= 2 && hasWholePhrase(t, q)) {
+            consider({
+              score: 68,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: idx,
+              word: w,
+            });
+          } else if (
+            !q.includes(' ') &&
+            !t.includes(' ') &&
+            q.length >= 4 &&
+            t.length >= 4
+          ) {
+            const dist = levenshtein(q, t);
+            const sim = 1 - dist / Math.max(q.length, t.length);
+            if (sim >= 0.8) {
+              consider({
+                score: 46 + sim * 10,
+                targetLen: t.length,
+                moduleId: mod.id,
+                wordIndex: idx,
+                word: w,
+              });
+            }
+          }
+        }
+
+        for (const t of labelTargets) {
+          if (q === t) {
+            consider({
+              score: 88,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: idx,
+              word: w,
+            });
+          }
+        }
+      }
+    }
+
+    // Fallback: match module title itself (e.g. "greetings", "numbers", "colors")
+    if (words.length > 0) {
+      const moduleTargets = [
+        ...splitVariants(mod.title),
+        ...splitVariants(mod.germanTitle),
+        ...splitVariants(localizedTitles[mod.id]),
+      ];
+
+      for (const q of queries) {
+        for (const t of moduleTargets) {
+          if (q === t) {
+            consider({
+              score: 80,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: 0,
+              word: words[0],
+            });
+          } else if (q.length >= 3 && hasWholePhrase(t, q)) {
+            consider({
+              score: 52,
+              targetLen: t.length,
+              moduleId: mod.id,
+              wordIndex: 0,
+              word: words[0],
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return best;
+}
+
+function VoiceWaveBars({ mini = false }) {
+  return (
+    <span
+      className={mini ? 'voice-wave voice-wave-mini' : 'voice-wave'}
+      aria-hidden="true"
+    >
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+      <span className="voice-wave-bar" />
+      {!mini && <span className="voice-wave-bar" />}
+    </span>
+  );
+}
+
+function MicFabIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      className="floating-voice-mic-svg"
+      aria-hidden="true"
+    >
+      <rect
+        x="9"
+        y="3"
+        width="6"
+        height="11"
+        rx="3"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M5 10.5C5 14.366 8.134 17.5 12 17.5C15.866 17.5 19 14.366 19 10.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 17.5V21M8.5 21H15.5"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
+  const SpeechRecognitionAPI =
+    typeof window !== 'undefined'
+      ? window.SpeechRecognition || window.webkitSpeechRecognition
+      : null;
+
+  const [isListening, setIsListening] = useState(false);
+  const [statusText, setStatusText] = useState('');
+  const [statusTone, setStatusTone] = useState('info');
+
+  const recognitionRef = useRef(null);
+  const clearStatusTimerRef = useRef(null);
+  const isMountedRef = useRef(true);
+
+  const showStatus = useCallback((text, tone = 'info', duration = 3200) => {
+    if (clearStatusTimerRef.current) {
+      clearTimeout(clearStatusTimerRef.current);
+      clearStatusTimerRef.current = null;
+    }
+    setStatusText(text);
+    setStatusTone(tone);
+    if (duration > 0) {
+      clearStatusTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current) {
+          setStatusText('');
+        }
+      }, duration);
+    }
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (clearStatusTimerRef.current) {
+        clearTimeout(clearStatusTimerRef.current);
+      }
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // Ignore abort error
+        }
+        recognitionRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleToggleListen = () => {
+    if (!SpeechRecognitionAPI) {
+      showStatus(
+        'Voice search is not supported in this browser. Try Chrome or Edge.',
+        'error',
+        4000
+      );
+      return;
+    }
+
+    if (isListening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore stop error
+      }
+      return;
+    }
+
+    stopGermanSpeech();
+
+    try {
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = LANG_TO_BCP47[sourceLang] || 'en-US';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 6;
+      recognition.continuous = false;
+      recognitionRef.current = recognition;
+
+      let handledFinal = false;
+
+      recognition.onstart = () => {
+        if (!isMountedRef.current) return;
+        setIsListening(true);
+        showStatus('Listening... Say a word (e.g. "Hi")', 'listening', 0);
+      };
+
+      recognition.onresult = (event) => {
+        if (!isMountedRef.current || handledFinal) return;
+
+        const transcripts = [];
+        let isFinal = false;
+        let primary = '';
+
+        for (let i = 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          if (result.isFinal) isFinal = true;
+          if (i === 0 && result[0]?.transcript) {
+            primary = result[0].transcript.trim();
+          }
+          for (let k = 0; k < result.length; k += 1) {
+            const t = result[k]?.transcript?.trim();
+            if (t && !transcripts.includes(t)) {
+              transcripts.push(t);
+            }
+          }
+        }
+
+        if (primary) {
+          showStatus(`Heard: "${primary}"`, 'listening', 0);
+        }
+
+        const match = findBestWordMatch(transcripts, sourceLang);
+
+        if (isFinal || (match && match.score >= 95)) {
+          handledFinal = true;
+          try {
+            recognition.stop();
+          } catch {
+            // Ignore stop error
+          }
+
+          if (match) {
+            onNavigate(match.moduleId, match.wordIndex);
+            showStatus(
+              `Opened "${match.word.german}" (${match.word.english})`,
+              'success',
+              3200
+            );
+          } else {
+            showStatus(
+              primary
+                ? `No study word matched "${primary}".`
+                : 'No speech heard. Try again.',
+              'error',
+              3500
+            );
+          }
+        }
+      };
+
+      recognition.onerror = (event) => {
+        if (!isMountedRef.current) return;
+        setIsListening(false);
+        recognitionRef.current = null;
+
+        if (event.error === 'aborted') return;
+
+        const msgMap = {
+          'not-allowed': 'Allow microphone access and try again.',
+          'service-not-allowed': 'Allow microphone access and try again.',
+          'no-speech': 'No speech heard. Tap mic and try again.',
+          'audio-capture': 'No microphone found.',
+          network: 'Network error. Check connection and try again.',
+        };
+        showStatus(
+          msgMap[event.error] || 'Could not recognize speech. Try again.',
+          'error',
+          3500
+        );
+      };
+
+      recognition.onend = () => {
+        if (!isMountedRef.current) return;
+        setIsListening(false);
+        recognitionRef.current = null;
+      };
+
+      setIsListening(true);
+      showStatus('Listening... Say a word (e.g. "Hi")', 'listening', 0);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      recognitionRef.current = null;
+      showStatus('Unable to start microphone.', 'error', 3500);
+    }
+  };
+
+  return (
+    <div className="floating-voice-wrap">
+      {statusText && (
+        <div
+          className={`floating-voice-toast is-${statusTone}`}
+          role="status"
+          aria-live="polite"
+        >
+          {isListening && <VoiceWaveBars mini />}
+          <span>{statusText}</span>
+        </div>
+      )}
+
+      <div
+        className={`floating-voice-btn-shell ${
+          isListening ? 'is-listening' : ''
+        }`}
+      >
+        {isListening && (
+          <>
+            <span
+              className="voice-ripple-ring voice-ripple-1"
+              aria-hidden="true"
+            />
+            <span
+              className="voice-ripple-ring voice-ripple-2"
+              aria-hidden="true"
+            />
+            <span
+              className="voice-ripple-ring voice-ripple-3"
+              aria-hidden="true"
+            />
+          </>
+        )}
+
+        <button
+          type="button"
+          className={`floating-voice-btn ${isListening ? 'is-listening' : ''}`}
+          onClick={handleToggleListen}
+          aria-label={
+            isListening
+              ? 'Stop listening for word search'
+              : 'Speak a word to jump to its study page'
+          }
+          title="Speak a word to jump directly to its study card"
+        >
+          {isListening ? <VoiceWaveBars /> : <MicFabIcon />}
+        </button>
+      </div>
+    </div>
+  );
+}

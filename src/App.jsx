@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModuleCard from './components/ModuleCard.jsx';
 import ModulePage from './components/ModulePage.jsx';
+import FloatingVoiceJump from './components/FloatingVoiceJump.jsx';
 import { stopGermanSpeech } from './components/SpeechControls.jsx';
 import { MODULE_CATEGORIES, MODULES } from './data/modules.js';
 import { GERMAN_WORDS } from './data/germanWords.js';
@@ -32,6 +33,7 @@ function SkeletonCard() {
 export default function App() {
   const [selectedModuleId, setSelectedModuleId] = useState(null);
   const [initialWordIndex, setInitialWordIndex] = useState(0);
+  const [navToken, setNavToken] = useState(0);
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceLang, setSourceLang] = useState('en');
@@ -102,6 +104,7 @@ export default function App() {
     stopGermanSpeech();
     setSelectedModuleId(moduleId);
     setInitialWordIndex(wordIndex);
+    setNavToken((prev) => prev + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -126,6 +129,7 @@ export default function App() {
 
       {activeModule ? (
         <ModulePage
+          key={`${activeModule.id}-${navToken}`}
           module={activeModule}
           words={GERMAN_WORDS[activeModule.id] || []}
           initialWordIndex={initialWordIndex}
@@ -167,7 +171,9 @@ export default function App() {
                       type="button"
                       role="tab"
                       aria-selected={isActive}
-                      className={`category-tab-btn ${isActive ? 'is-active' : ''}`}
+                      className={`category-tab-btn ${
+                        cat.id === 'ALL' ? 'category-tab-all' : ''
+                      } ${isActive ? 'is-active' : ''}`}
                       onClick={() => setActiveCategory(cat.id)}
                     >
                       {cat.label}
@@ -220,6 +226,11 @@ export default function App() {
         <span>© 2026 Proble German</span>
         <span>Deutsch Sprechen</span>
       </footer>
+
+      <FloatingVoiceJump
+        sourceLang={sourceLang}
+        onNavigate={handleSelectModule}
+      />
     </div>
   );
 }
