@@ -753,7 +753,7 @@ export function getWordMeaning(word, sourceLang) {
 export const UI_TEXT = {
   en: {
     searchPlaceholder: 'What you want to learn?',
-    heroTitle: 'Learn & Speak German A1 Easily',
+    heroTitle: 'Learn and Practice German',
     heroSubtitle:
       'Free German A1 pronunciation practice with clear audio, easy speaking exercises, and instant voice feedback.',
     fromLabel: 'From:',

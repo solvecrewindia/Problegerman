@@ -27,6 +27,14 @@ const QUERY_SYNONYMS = {
   hey: ['hello'],
   hii: ['hello'],
   hlo: ['hello'],
+  gud: ['good', 'gut'],
+  'gud morgen': ['guten morgen', 'good morning'],
+  'good morgen': ['guten morgen', 'good morning'],
+  'gud morning': ['good morning', 'guten morgen'],
+  'guten morning': ['guten morgen', 'good morning'],
+  'gud night': ['good night', 'gute nacht'],
+  'gud evening': ['good evening', 'guten abend'],
+  'gud day': ['good day', 'guten tag'],
   thanks: ['thank you'],
   'thank u': ['thank you'],
   thx: ['thank you'],
@@ -236,6 +244,18 @@ function findBestWordMatch(transcripts, sourceLang) {
                 word: w,
               });
             }
+          } else if (q.includes(' ') && t.includes(' ') && t.length >= 6) {
+            const dist = levenshtein(q, t);
+            const sim = 1 - dist / Math.max(q.length, t.length);
+            if (sim >= 0.72) {
+              consider({
+                score: 54 + sim * 20,
+                targetLen: t.length,
+                moduleId: mod.id,
+                wordIndex: idx,
+                word: w,
+              });
+            }
           }
         }
 
@@ -267,6 +287,18 @@ function findBestWordMatch(transcripts, sourceLang) {
             if (sim >= 0.8) {
               consider({
                 score: 46 + sim * 10,
+                targetLen: t.length,
+                moduleId: mod.id,
+                wordIndex: idx,
+                word: w,
+              });
+            }
+          } else if (q.includes(' ') && t.includes(' ') && t.length >= 6) {
+            const dist = levenshtein(q, t);
+            const sim = 1 - dist / Math.max(q.length, t.length);
+            if (sim >= 0.72) {
+              consider({
+                score: 54 + sim * 20,
                 targetLen: t.length,
                 moduleId: mod.id,
                 wordIndex: idx,
@@ -384,6 +416,7 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
   const recognitionRef = useRef(null);
   const noticeTimerRef = useRef(null);
   const silenceTimerRef = useRef(null);
+  const phraseEndTimerRef = useRef(null);
   const isMountedRef = useRef(true);
 
   const clearNoticeTimer = useCallback(() => {
@@ -397,6 +430,10 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
     if (silenceTimerRef.current) {
       window.clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
+    }
+    if (phraseEndTimerRef.current) {
+      window.clearTimeout(phraseEndTimerRef.current);
+      phraseEndTimerRef.current = null;
     }
   }, []);
 
@@ -459,12 +496,38 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       recognition.lang = LANG_TO_BCP47[sourceLang] || 'en-US';
       recognition.interimResults = true;
       recognition.maxAlternatives = 6;
-      recognition.continuous = false;
+      recognition.continuous = true;
       recognitionRef.current = recognition;
 
       let handledFinal = false;
       let handledError = false;
       let sawSpeech = false;
+      let latestTranscripts = [];
+      let latestPrimary = '';
+
+      const finalizeRecognition = () => {
+        if (!isMountedRef.current || handledFinal) return;
+        handledFinal = true;
+        clearSilenceTimer();
+
+        try {
+          recognition.stop();
+        } catch {
+          // Ignore stop error
+        }
+
+        const match = findBestWordMatch(latestTranscripts, sourceLang);
+        if (match) {
+          setNoticeText('');
+          onNavigate(match.moduleId, match.wordIndex);
+        } else {
+          showNotice(
+            latestPrimary
+              ? `No word found for "${latestPrimary}".`
+              : "I couldn't hear anything. Please try again."
+          );
+        }
+      };
 
       recognition.onstart = () => {
         if (!isMountedRef.current) return;
@@ -486,45 +549,59 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
         sawSpeech = true;
         clearSilenceTimer();
 
-        const transcripts = [];
-        let isFinal = false;
-        let primary = '';
+        const primaryParts = [];
+        const altSets = [];
+        const segmentCandidates = [];
 
         for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
-          if (result.isFinal) isFinal = true;
-          if (i === 0 && result[0]?.transcript) {
-            primary = result[0].transcript.trim();
-          }
+          const segPrimary = result[0]?.transcript?.trim();
+          if (segPrimary) primaryParts.push(segPrimary);
+
+          const alts = [];
           for (let k = 0; k < result.length; k += 1) {
             const t = result[k]?.transcript?.trim();
-            if (t && !transcripts.includes(t)) {
-              transcripts.push(t);
+            if (t && !alts.includes(t)) {
+              alts.push(t);
+              segmentCandidates.push(t);
             }
           }
+          if (alts.length > 0) altSets.push(alts);
         }
 
-        const match = findBestWordMatch(transcripts, sourceLang);
+        const combinedPrimary = primaryParts.join(' ').trim();
+        const combinedTranscripts = [];
+        if (combinedPrimary) combinedTranscripts.push(combinedPrimary);
 
-        if (isFinal || (match && match.score >= 95)) {
-          handledFinal = true;
-          try {
-            recognition.stop();
-          } catch {
-            // Ignore stop error
-          }
-
-          if (match) {
-            setNoticeText('');
-            onNavigate(match.moduleId, match.wordIndex);
-          } else {
-            showNotice(
-              primary
-                ? `No word found for "${primary}".`
-                : "I couldn't hear anything. Please try again."
-            );
+        const maxAltCount = altSets.reduce(
+          (max, set) => Math.max(max, set.length),
+          0
+        );
+        for (let k = 0; k < maxAltCount; k += 1) {
+          const phrase = altSets
+            .map((set) => set[k] || set[0])
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+          if (phrase && !combinedTranscripts.includes(phrase)) {
+            combinedTranscripts.push(phrase);
           }
         }
+        for (const seg of segmentCandidates) {
+          if (!combinedTranscripts.includes(seg)) {
+            combinedTranscripts.push(seg);
+          }
+        }
+
+        if (combinedPrimary) {
+          latestPrimary = combinedPrimary;
+          latestTranscripts = combinedTranscripts;
+        }
+
+        // Wait 1.25s of silence after the last spoken word so multi-word phrases aren't cut off
+        phraseEndTimerRef.current = window.setTimeout(() => {
+          finalizeRecognition();
+        }, 1250);
       };
 
       recognition.onerror = (event) => {
@@ -556,8 +633,12 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
         setIsListening(false);
         recognitionRef.current = null;
 
-        if (!handledFinal && !handledError && !userStopped) {
-          showNotice("I couldn't hear anything. Please try again.");
+        if (!handledFinal && !handledError) {
+          if (latestTranscripts.length > 0) {
+            finalizeRecognition();
+          } else if (!userStopped) {
+            showNotice("I couldn't hear anything. Please try again.");
+          }
         }
       };
 
