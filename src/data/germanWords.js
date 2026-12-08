@@ -36,6 +36,10 @@ export const GERMAN_WORDS = {
     { id: 'gr-9', german: 'Mir geht es gut', english: 'I am fine' },
     { id: 'gr-10', german: 'Danke', english: 'Thank you' },
     { id: 'gr-11', german: 'Bitte', english: "Please / You're welcome" },
+    { id: 'gr-12', german: 'Herzlich willkommen', english: 'Warm welcome' },
+    { id: 'gr-13', german: 'Schönen Abend noch', english: 'Have a nice evening' },
+    { id: 'gr-14', german: 'Bis später', english: 'See you later' },
+    { id: 'gr-15', german: 'Mach es gut', english: 'Take care' },
   ],
 
   alphabets: [
@@ -111,6 +115,9 @@ export const GERMAN_WORDS = {
     { id: 'col-9', german: 'Rosa', english: 'Pink' },
     { id: 'col-10', german: 'Braun', english: 'Brown' },
     { id: 'col-11', german: 'Grau', english: 'Gray' },
+    { id: 'col-12', german: 'Gold', english: 'Gold' },
+    { id: 'col-13', german: 'Silber', english: 'Silver' },
+    { id: 'col-14', german: 'Beige', english: 'Beige' },
   ],
 
   family: [
@@ -126,6 +133,10 @@ export const GERMAN_WORDS = {
     { id: 'fam-10', german: 'Familie', english: 'Family' },
     { id: 'fam-11', german: 'Kind', english: 'Child' },
     { id: 'fam-12', german: 'Freund', english: 'Friend' },
+    { id: 'fam-13', german: 'Onkel', english: 'Uncle' },
+    { id: 'fam-14', german: 'Tante', english: 'Aunt' },
+    { id: 'fam-15', german: 'Cousin', english: 'Cousin' },
+    { id: 'fam-16', german: 'Baby', english: 'Baby' },
   ],
 
   'common-words': [
@@ -141,6 +152,12 @@ export const GERMAN_WORDS = {
     { id: 'cw-10', german: 'Essen', english: 'Food / To eat' },
     { id: 'cw-11', german: 'Trinken', english: 'Drink / To drink' },
     { id: 'cw-12', german: 'Gut', english: 'Good' },
+    { id: 'cw-13', german: 'Tag', english: 'Day' },
+    { id: 'cw-14', german: 'Nacht', english: 'Night' },
+    { id: 'cw-15', german: 'Stadt', english: 'City' },
+    { id: 'cw-16', german: 'Land', english: 'Country' },
+    { id: 'cw-17', german: 'Name', english: 'Name' },
+    { id: 'cw-18', german: 'Sprache', english: 'Language' },
   ],
 
   'basic-questions': [
@@ -154,6 +171,10 @@ export const GERMAN_WORDS = {
     { id: 'bq-8', german: 'Kannst du mir helfen?', english: 'Can you help me?' },
     { id: 'bq-9', german: 'Was kostet das?', english: 'How much does this cost?' },
     { id: 'bq-10', german: 'Warum?', english: 'Why?' },
+    { id: 'bq-11', german: 'Wo ist die Toilette?', english: 'Where is the restroom?' },
+    { id: 'bq-12', german: 'Wann beginnt es?', english: 'When does it start?' },
+    { id: 'bq-13', german: 'Wie lange dauert das?', english: 'How long does that take?' },
+    { id: 'bq-14', german: 'Haben Sie Zeit?', english: 'Do you have time?' },
   ],
 
   introductions: [
@@ -182,6 +203,12 @@ export const GERMAN_WORDS = {
     { id: 'ec-10', german: 'Gesundheit', english: 'Bless you' },
     { id: 'ec-11', german: 'Schönen Tag noch', english: 'Have a nice day' },
     { id: 'ec-12', german: 'Bis morgen', english: 'See you tomorrow' },
+    { id: 'ec-13', german: 'Wie bitte?', english: 'Pardon? / Excuse me?' },
+    { id: 'ec-14', german: 'Das macht nichts', english: 'That does not matter / Never mind' },
+    { id: 'ec-15', german: 'Gerne', english: 'Gladly / You are welcome' },
+    { id: 'ec-16', german: 'Natürlich', english: 'Of course' },
+    { id: 'ec-17', german: 'Viel Spaß', english: 'Have fun', aliases: ['viel spass'] },
+    { id: 'ec-18', german: 'Alles Gute', english: 'All the best' },
   ],
 
   'common-sentences': [
@@ -195,6 +222,14 @@ export const GERMAN_WORDS = {
     { id: 'cs-8', german: 'Ich habe eine Frage', english: 'I have a question' },
     { id: 'cs-9', german: 'Das Wetter ist schön', english: 'The weather is nice' },
     { id: 'cs-10', german: 'Wir lernen zusammen Deutsch', english: 'We are learning German together' },
+    { id: 'cs-11', german: 'Ich bin gleich zurück', english: 'I will be right back' },
+    { id: 'cs-12', german: 'Können Sie mir bitte helfen?', english: 'Can you please help me?' },
+    { id: 'cs-13', german: 'Ich suche den Ausgang', english: 'I am looking for the exit' },
+    { id: 'cs-14', german: 'Heute habe ich viel Arbeit', english: 'Today I have a lot of work' },
+    { id: 'cs-15', german: 'Das ist eine gute Idee', english: 'That is a good idea' },
+    { id: 'cs-16', german: 'Ich freue mich auf morgen', english: 'I am looking forward to tomorrow' },
+    { id: 'cs-17', german: 'Sprechen Sie bitte etwas langsamer', english: 'Please speak a bit more slowly' },
+    { id: 'cs-18', german: 'Ich bin müde und gehe schlafen', english: 'I am tired and going to sleep' },
   ],
 
   'food-drinks': [
@@ -210,6 +245,12 @@ export const GERMAN_WORDS = {
     { id: 'fd-10', german: 'Kuchen', english: 'Cake' },
     { id: 'fd-11', german: 'Zucker', english: 'Sugar' },
     { id: 'fd-12', german: 'Salz', english: 'Salt' },
+    { id: 'fd-13', german: 'Reis', english: 'Rice' },
+    { id: 'fd-14', german: 'Nudeln', english: 'Pasta / Noodles' },
+    { id: 'fd-15', german: 'Ei', english: 'Egg' },
+    { id: 'fd-16', german: 'Butter', english: 'Butter' },
+    { id: 'fd-17', german: 'Gemüse', english: 'Vegetables' },
+    { id: 'fd-18', german: 'Obst', english: 'Fruit' },
   ],
 
   'time-clock': [
@@ -281,6 +322,10 @@ export const GERMAN_WORDS = {
     { id: 'hr-10', german: 'Tür', english: 'Door' },
     { id: 'hr-11', german: 'Schlüssel', english: 'Key' },
     { id: 'hr-12', german: 'Garten', english: 'Garden' },
+    { id: 'hr-13', german: 'Balkon', english: 'Balcony' },
+    { id: 'hr-14', german: 'Keller', english: 'Basement' },
+    { id: 'hr-15', german: 'Lampe', english: 'Lamp' },
+    { id: 'hr-16', german: 'Sofa', english: 'Sofa / Couch' },
   ],
 
   'body-health': [
@@ -337,6 +382,10 @@ export const GERMAN_WORDS = {
     { id: 'mv-8', german: 'Ich möchte nach Berlin fahren', english: 'I would like to go to Berlin' },
     { id: 'mv-9', german: 'Wir müssen jetzt gehen', english: 'We must leave now' },
     { id: 'mv-10', german: 'Kannst du das wiederholen?', english: 'Can you repeat that?' },
+    { id: 'mv-11', german: 'Ich möchte Deutsch lernen', english: 'I would like to learn German' },
+    { id: 'mv-12', german: 'Dürfen wir hier sitzen?', english: 'May we sit here?' },
+    { id: 'mv-13', german: 'Sie kann sehr gut kochen', english: 'She can cook very well' },
+    { id: 'mv-14', german: 'Wir wollen morgen früh aufstehen', english: 'We want to wake up early tomorrow' },
   ],
 
   'negation-phrases': [
@@ -376,6 +425,10 @@ export const GERMAN_WORDS = {
     { id: 'pp-8', german: 'Was hast du gestern gemacht?', english: 'What did you do yesterday?' },
     { id: 'pp-9', german: 'Es hat den ganzen Tag geregnet', english: 'It rained all day' },
     { id: 'pp-10', german: 'Wir haben viel gesprochen', english: 'We spoke a lot' },
+    { id: 'pp-11', german: 'Ich bin früh aufgestanden', english: 'I woke up early' },
+    { id: 'pp-12', german: 'Sie hat einen Kuchen gebacken', english: 'She baked a cake' },
+    { id: 'pp-13', german: 'Habt ihr den Film gesehen?', english: 'Did you all see the movie?' },
+    { id: 'pp-14', german: 'Wir sind ins Kino gegangen', english: 'We went to the cinema' },
   ],
 
   'separable-verbs': [
@@ -428,6 +481,12 @@ export const GERMAN_WORDS = {
     { id: 'ao-8', german: 'Schwer', english: 'Difficult / Heavy' },
     { id: 'ao-9', german: 'Hell', english: 'Bright' },
     { id: 'ao-10', german: 'Dunkel', english: 'Dark' },
+    { id: 'ao-11', german: 'Warm', english: 'Warm' },
+    { id: 'ao-12', german: 'Kalt', english: 'Cold' },
+    { id: 'ao-13', german: 'Schön', english: 'Beautiful / Nice' },
+    { id: 'ao-14', german: 'Hässlich', english: 'Ugly' },
+    { id: 'ao-15', german: 'Teuer', english: 'Expensive' },
+    { id: 'ao-16', german: 'Billig', english: 'Cheap' },
   ],
 
   'professions-jobs': [
