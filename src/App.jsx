@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModuleCard from './components/ModuleCard.jsx';
 import ModulePage from './components/ModulePage.jsx';
@@ -13,6 +13,7 @@ import {
   isRtlLanguage,
 } from './data/translations/index.js';
 import brandAmbassadorImg from './Icons/brandambassador.png';
+import logoDark from './Icons/logo-dark.png';
 
 function SkeletonCard() {
   return (
@@ -38,15 +39,29 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceLang, setSourceLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashWithWave, setSplashWithWave] = useState(false);
+  const splashTimersRef = useRef([]);
+
+  const clearSplashTimers = () => {
+    splashTimersRef.current.forEach((id) => window.clearTimeout(id));
+    splashTimersRef.current = [];
+  };
 
   const strings = getUIText(sourceLang);
   const rtl = isRtlLanguage(sourceLang);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const fadeTimer = window.setTimeout(() => {
       setIsLoading(false);
-    }, 180);
-    return () => window.clearTimeout(timer);
+    }, 700);
+    const unmountTimer = window.setTimeout(() => {
+      setShowSplash(false);
+    }, 1050);
+    splashTimersRef.current = [fadeTimer, unmountTimer];
+    return () => {
+      clearSplashTimers();
+    };
   }, []);
 
   const filteredModules = useMemo(() => {
@@ -108,6 +123,29 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleVoiceNavigate = (moduleId, wordIndex = 0) => {
+    clearSplashTimers();
+    stopGermanSpeech();
+    setSplashWithWave(true);
+    setIsLoading(true);
+    setShowSplash(true);
+
+    const navigateTimer = window.setTimeout(() => {
+      setSelectedModuleId(moduleId);
+      setInitialWordIndex(wordIndex);
+      setNavToken((prev) => prev + 1);
+      window.scrollTo({ top: 0 });
+      setIsLoading(false);
+    }, 1000);
+
+    const hideTimer = window.setTimeout(() => {
+      setShowSplash(false);
+      setSplashWithWave(false);
+    }, 1350);
+
+    splashTimersRef.current = [navigateTimer, hideTimer];
+  };
+
   const handleSearchChange = (value) => {
     setSearchQuery(value);
     if (selectedModuleId) {
@@ -118,6 +156,31 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {showSplash && (
+        <div
+          className={`app-splash-loader ${!isLoading ? 'is-fading' : ''}`}
+          role="status"
+          aria-label="Loading Proble German"
+        >
+          <div className="app-splash-content">
+            <img
+              src={logoDark}
+              alt="Proble"
+              className="app-splash-logo"
+            />
+            {splashWithWave && (
+              <span className="voice-wave app-splash-wave" aria-hidden="true">
+                <span className="voice-wave-bar" />
+                <span className="voice-wave-bar" />
+                <span className="voice-wave-bar" />
+                <span className="voice-wave-bar" />
+                <span className="voice-wave-bar" />
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       <Navbar
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
@@ -229,7 +292,7 @@ export default function App() {
 
       <FloatingVoiceJump
         sourceLang={sourceLang}
-        onNavigate={handleSelectModule}
+        onNavigate={handleVoiceNavigate}
       />
     </div>
   );

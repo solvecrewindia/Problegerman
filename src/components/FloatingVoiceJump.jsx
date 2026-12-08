@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MODULES } from '../data/modules.js';
 import { GERMAN_WORDS } from '../data/germanWords.js';
 import {
@@ -325,17 +325,14 @@ function findBestWordMatch(transcripts, sourceLang) {
   return best;
 }
 
-function VoiceWaveBars({ mini = false }) {
+function VoiceWaveBars() {
   return (
-    <span
-      className={mini ? 'voice-wave voice-wave-mini' : 'voice-wave'}
-      aria-hidden="true"
-    >
+    <span className="voice-wave" aria-hidden="true">
       <span className="voice-wave-bar" />
       <span className="voice-wave-bar" />
       <span className="voice-wave-bar" />
       <span className="voice-wave-bar" />
-      {!mini && <span className="voice-wave-bar" />}
+      <span className="voice-wave-bar" />
     </span>
   );
 }
@@ -382,36 +379,14 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       : null;
 
   const [isListening, setIsListening] = useState(false);
-  const [statusText, setStatusText] = useState('');
-  const [statusTone, setStatusTone] = useState('info');
 
   const recognitionRef = useRef(null);
-  const clearStatusTimerRef = useRef(null);
   const isMountedRef = useRef(true);
-
-  const showStatus = useCallback((text, tone = 'info', duration = 3200) => {
-    if (clearStatusTimerRef.current) {
-      clearTimeout(clearStatusTimerRef.current);
-      clearStatusTimerRef.current = null;
-    }
-    setStatusText(text);
-    setStatusTone(tone);
-    if (duration > 0) {
-      clearStatusTimerRef.current = setTimeout(() => {
-        if (isMountedRef.current) {
-          setStatusText('');
-        }
-      }, duration);
-    }
-  }, []);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
-      if (clearStatusTimerRef.current) {
-        clearTimeout(clearStatusTimerRef.current);
-      }
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -425,11 +400,6 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
 
   const handleToggleListen = () => {
     if (!SpeechRecognitionAPI) {
-      showStatus(
-        'Voice search is not supported in this browser. Try Chrome or Edge.',
-        'error',
-        4000
-      );
       return;
     }
 
@@ -457,7 +427,6 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       recognition.onstart = () => {
         if (!isMountedRef.current) return;
         setIsListening(true);
-        showStatus('Listening... Say a word (e.g. "Hi")', 'listening', 0);
       };
 
       recognition.onresult = (event) => {
@@ -465,24 +434,16 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
 
         const transcripts = [];
         let isFinal = false;
-        let primary = '';
 
         for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
           if (result.isFinal) isFinal = true;
-          if (i === 0 && result[0]?.transcript) {
-            primary = result[0].transcript.trim();
-          }
           for (let k = 0; k < result.length; k += 1) {
             const t = result[k]?.transcript?.trim();
             if (t && !transcripts.includes(t)) {
               transcripts.push(t);
             }
           }
-        }
-
-        if (primary) {
-          showStatus(`Heard: "${primary}"`, 'listening', 0);
         }
 
         const match = findBestWordMatch(transcripts, sourceLang);
@@ -497,42 +458,14 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
 
           if (match) {
             onNavigate(match.moduleId, match.wordIndex);
-            showStatus(
-              `Opened "${match.word.german}" (${match.word.english})`,
-              'success',
-              3200
-            );
-          } else {
-            showStatus(
-              primary
-                ? `No study word matched "${primary}".`
-                : 'No speech heard. Try again.',
-              'error',
-              3500
-            );
           }
         }
       };
 
-      recognition.onerror = (event) => {
+      recognition.onerror = () => {
         if (!isMountedRef.current) return;
         setIsListening(false);
         recognitionRef.current = null;
-
-        if (event.error === 'aborted') return;
-
-        const msgMap = {
-          'not-allowed': 'Allow microphone access and try again.',
-          'service-not-allowed': 'Allow microphone access and try again.',
-          'no-speech': 'No speech heard. Tap mic and try again.',
-          'audio-capture': 'No microphone found.',
-          network: 'Network error. Check connection and try again.',
-        };
-        showStatus(
-          msgMap[event.error] || 'Could not recognize speech. Try again.',
-          'error',
-          3500
-        );
       };
 
       recognition.onend = () => {
@@ -542,28 +475,15 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       };
 
       setIsListening(true);
-      showStatus('Listening... Say a word (e.g. "Hi")', 'listening', 0);
       recognition.start();
     } catch {
       setIsListening(false);
       recognitionRef.current = null;
-      showStatus('Unable to start microphone.', 'error', 3500);
     }
   };
 
   return (
     <div className="floating-voice-wrap">
-      {statusText && (
-        <div
-          className={`floating-voice-toast is-${statusTone}`}
-          role="status"
-          aria-live="polite"
-        >
-          {isListening && <VoiceWaveBars mini />}
-          <span>{statusText}</span>
-        </div>
-      )}
-
       <div
         className={`floating-voice-btn-shell ${
           isListening ? 'is-listening' : ''
