@@ -79,7 +79,7 @@ export function AIVoiceVisualizer({
     switch (state) {
       case 'idle':
         return i === centre
-          ? { width: u * 1.8, height: u * 1.8, x: 0, y: 0, opacity: 1 }
+          ? { width: u * 2.4, height: u * 2.4, x: 0, y: 0, opacity: 1 }
           : { width: u * 0.6, height: u * 0.6, x: 0, y: 0, opacity: 0 };
       case 'listening':
         return {
