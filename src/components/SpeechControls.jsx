@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { getUIText } from '../data/translations/index.js';
 import { playCorrectSound, playWrongSound } from '../utils/soundEffects.js';
+import { AIVoiceVisualizer } from './ui/interactive-ai-voice-assistant-audio-visualizer.jsx';
 
 /**
  * Normalizes German text for comparison against Web Speech API transcripts,
@@ -830,35 +831,39 @@ export default function SpeechControls({
           className={`speech-btn speech-btn-speak ${isListening ? 'is-listening' : ''}`}
           onClick={handleSpeak}
         >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect
-              x="9"
-              y="3"
-              width="6"
-              height="11"
-              rx="3"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M5 11C5 14.87 8.13 18 12 18C15.87 18 19 14.87 19 11"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M12 18V21M9 21H15"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
+          {isListening ? (
+            <AIVoiceVisualizer state="listening" size="xs" bars={5} />
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect
+                x="9"
+                y="3"
+                width="6"
+                height="11"
+                rx="3"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+              <path
+                d="M5 11C5 14.87 8.13 18 12 18C15.87 18 19 14.87 19 11"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M12 18V21M9 21H15"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
           <span>
             {isListening
               ? strings.listeningTapStop

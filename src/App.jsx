@@ -3,6 +3,9 @@ import Navbar from './components/Navbar.jsx';
 import ModuleCard from './components/ModuleCard.jsx';
 import ModulePage from './components/ModulePage.jsx';
 import FloatingVoiceJump from './components/FloatingVoiceJump.jsx';
+import AdBanner from './components/AdBanner.jsx';
+import LegalModal from './components/LegalModal.jsx';
+import { ADS_CONFIG } from './config/adsConfig.js';
 import { stopGermanSpeech } from './components/SpeechControls.jsx';
 import { MODULE_CATEGORIES, MODULES } from './data/modules.js';
 import { GERMAN_WORDS } from './data/germanWords.js';
@@ -24,6 +27,7 @@ export default function App() {
   const [sourceLang, setSourceLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
+  const [legalDoc, setLegalDoc] = useState(null);
   const splashTimersRef = useRef([]);
 
   const clearSplashTimers = () => {
@@ -228,16 +232,47 @@ export default function App() {
 
           <main className="modules-section" aria-label="Learning Modules">
             {filteredModules.length > 0 ? (
-              <div className="modules-grid">
-                {filteredModules.map((mod) => (
-                  <ModuleCard
-                    key={mod.id}
-                    module={mod}
-                    sourceLang={sourceLang}
-                    onSelect={(id) => handleSelectModule(id, 0)}
+              filteredModules.length > 16 ? (
+                <>
+                  <div className="modules-grid">
+                    {filteredModules.slice(0, 16).map((mod) => (
+                      <ModuleCard
+                        key={mod.id}
+                        module={mod}
+                        sourceLang={sourceLang}
+                        onSelect={(id) => handleSelectModule(id, 0)}
+                      />
+                    ))}
+                  </div>
+
+                  <AdBanner
+                    slot={ADS_CONFIG.homeFeedSlot}
+                    className="ad-banner-inline"
                   />
-                ))}
-              </div>
+
+                  <div className="modules-grid">
+                    {filteredModules.slice(16).map((mod) => (
+                      <ModuleCard
+                        key={mod.id}
+                        module={mod}
+                        sourceLang={sourceLang}
+                        onSelect={(id) => handleSelectModule(id, 0)}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="modules-grid">
+                  {filteredModules.map((mod) => (
+                    <ModuleCard
+                      key={mod.id}
+                      module={mod}
+                      sourceLang={sourceLang}
+                      onSelect={(id) => handleSelectModule(id, 0)}
+                    />
+                  ))}
+                </div>
+              )
             ) : (
               <div className="modules-empty-state">
                 <p>No modules matched &ldquo;{searchQuery}&rdquo;.</p>
@@ -258,9 +293,36 @@ export default function App() {
       )}
 
       <footer className="app-footer">
-        <span>© 2026 Proble German</span>
-        <span>Deutsch Sprechen</span>
+        <div className="footer-brand-row">
+          <span>© 2026 Proble German</span>
+          <span>Deutsch Sprechen</span>
+        </div>
+        <div className="footer-links">
+          <button
+            type="button"
+            className="footer-link-btn"
+            onClick={() => setLegalDoc('about')}
+          >
+            About
+          </button>
+          <button
+            type="button"
+            className="footer-link-btn"
+            onClick={() => setLegalDoc('privacy')}
+          >
+            Privacy Policy
+          </button>
+          <button
+            type="button"
+            className="footer-link-btn"
+            onClick={() => setLegalDoc('terms')}
+          >
+            Terms
+          </button>
+        </div>
       </footer>
+
+      <LegalModal docKey={legalDoc} onClose={() => setLegalDoc(null)} />
 
       <FloatingVoiceJump
         sourceLang={sourceLang}

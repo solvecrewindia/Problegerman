@@ -6,6 +6,7 @@ import {
   WORD_MEANINGS_BY_LANG,
 } from '../data/translations/index.js';
 import { stopGermanSpeech } from './SpeechControls.jsx';
+import { AIVoiceVisualizer } from './ui/interactive-ai-voice-assistant-audio-visualizer.jsx';
 
 const LANG_TO_BCP47 = {
   en: 'en-US',
@@ -325,18 +326,6 @@ function findBestWordMatch(transcripts, sourceLang) {
   return best;
 }
 
-function VoiceWaveBars() {
-  return (
-    <span className="voice-wave" aria-hidden="true">
-      <span className="voice-wave-bar" />
-      <span className="voice-wave-bar" />
-      <span className="voice-wave-bar" />
-      <span className="voice-wave-bar" />
-      <span className="voice-wave-bar" />
-    </span>
-  );
-}
-
 function MicFabIcon() {
   return (
     <svg
@@ -613,7 +602,11 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
           }
           title="Speak a word to jump directly to its study card"
         >
-          {isListening ? <VoiceWaveBars /> : <MicFabIcon />}
+          {isListening ? (
+            <AIVoiceVisualizer state="listening" size="sm" bars={5} />
+          ) : (
+            <MicFabIcon />
+          )}
         </button>
       </div>
     </div>
