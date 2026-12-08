@@ -55,7 +55,7 @@ input {
 
 .app-shell {
   min-height: 100vh;
-  padding-top: 64px;
+  padding-top: 67px;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-page);
@@ -63,7 +63,7 @@ input {
 
 @media (min-width: 768px) {
   .app-shell {
-    padding-top: 78px;
+    padding-top: 81px;
   }
 }
 
@@ -82,7 +82,7 @@ input {
 .navbar::before {
   content: '';
   display: block;
-  height: 3px;
+  height: 6px;
   width: 100%;
   background: linear-gradient(
     90deg,
@@ -423,7 +423,7 @@ input {
 .hero-banner-inner {
   position: relative;
   z-index: 10;
-  max-width: 1280px;
+  max-width: 1440px;
   padding: 0 20px;
   margin: 0 auto;
   display: flex;
@@ -435,7 +435,13 @@ input {
 
 @media (min-width: 1024px) {
   .hero-banner-inner {
-    padding: 0 32px;
+    padding: 0 36px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .hero-banner-inner {
+    padding: 0 48px;
   }
 }
 
@@ -472,6 +478,8 @@ input {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  align-self: flex-end;
+  margin-right: 16px;
   margin-bottom: -48px;
   flex-shrink: 0;
   pointer-events: none;
@@ -507,6 +515,8 @@ input {
     position: absolute;
     right: 8px;
     bottom: -48px;
+    align-self: auto;
+    margin-right: 0;
     margin-bottom: 0;
     justify-content: flex-end;
   }
@@ -516,16 +526,119 @@ input {
   }
 }
 
+/* ==================== CATEGORY TABS BAR ==================== */
+.category-bar-wrap {
+  max-width: 1440px;
+  margin: 22px auto 0;
+  padding: 0 20px;
+}
+
+@media (min-width: 1024px) {
+  .category-bar-wrap {
+    padding: 0 36px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .category-bar-wrap {
+    padding: 0 48px;
+  }
+}
+
+.category-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+  padding: 8px 20px;
+}
+
+.category-tabs-list {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 34px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.category-tabs-list::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .category-bar {
+    padding: 6px 14px;
+  }
+
+  .category-tabs-list {
+    justify-content: flex-start;
+    gap: 6px 20px;
+  }
+}
+
+.category-tab-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 10px 4px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #8c96a4;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.16s ease;
+}
+
+.category-tab-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--german-yellow);
+  transform: scaleX(0);
+  transition: transform 0.18s ease;
+}
+
+.category-tab-btn:hover,
+.category-tab-btn:focus-visible {
+  color: var(--german-black);
+  outline: none;
+}
+
+.category-tab-btn.is-active {
+  color: var(--german-gold-ink);
+  font-weight: 700;
+}
+
+.category-tab-btn.is-active::after {
+  transform: scaleX(1);
+}
+
 /* ==================== MODULES GRID ==================== */
 .modules-section {
-  max-width: 1280px;
-  margin: 28px auto 20px;
+  max-width: 1440px;
+  margin: 22px auto 20px;
   padding: 0 20px;
 }
 
 @media (min-width: 1024px) {
   .modules-section {
-    padding: 0 32px;
+    padding: 0 36px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .modules-section {
+    padding: 0 48px;
   }
 }
 
@@ -715,46 +828,55 @@ input {
 /* ==================== MODULE PRACTICE PAGE ==================== */
 .module-practice-main {
   flex: 1;
-  max-width: 1160px;
+  max-width: 1480px;
   width: 100%;
-  margin: 28px auto 32px;
-  padding: 0 20px;
+  margin: 0 auto;
+  padding: clamp(18px, 2.6vh, 34px) clamp(16px, 3vw, 48px) clamp(20px, 3vh, 36px);
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-@media (min-width: 1024px) {
-  .module-practice-main {
-    padding: 0 32px;
-  }
+  gap: clamp(16px, 2.4vh, 28px);
 }
 
 .module-practice-layout {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 28px;
+  gap: clamp(20px, 3vw, 44px);
   align-items: center;
+  align-content: center;
 }
 
 @media (min-width: 900px) {
   .module-practice-layout {
-    grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.95fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    align-items: stretch;
+  }
+}
+
+@media (min-width: 1280px) {
+  .module-practice-layout {
+    grid-template-columns: minmax(0, 1.3fr) minmax(380px, 1fr);
   }
 }
 
 .module-practice-left {
   min-width: 0;
   display: flex;
+  align-items: stretch;
   justify-content: center;
 }
 
 .module-practice-left .practice-card {
   width: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .module-practice-right {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .module-topbar {
@@ -770,8 +892,8 @@ input {
   border: 1px solid var(--border-subtle);
   color: var(--german-black);
   border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 13px;
+  padding: clamp(8px, 0.7vw, 11px) clamp(14px, 1.2vw, 18px);
+  font-size: clamp(13px, 0.95vw, 14.5px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -791,7 +913,7 @@ input {
 .module-topbar-title h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: clamp(18px, 1.5vw, 24px);
   font-weight: 700;
   color: var(--german-black);
 }
@@ -799,9 +921,9 @@ input {
 .module-topbar-german {
   background: var(--german-yellow-soft);
   color: var(--german-gold-ink);
-  padding: 3px 9px;
+  padding: 4px 11px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: clamp(11.5px, 0.85vw, 13px);
   font-weight: 700;
 }
 
@@ -814,10 +936,17 @@ input {
   overflow: hidden;
 }
 
+@media (min-width: 900px) {
+  .practice-card {
+    min-height: clamp(390px, 54vh, 560px);
+  }
+}
+
 .practice-progress-bar {
   height: 4px;
   width: 100%;
   background: #f1f5f9;
+  flex-shrink: 0;
 }
 
 .practice-progress-fill {
@@ -827,7 +956,11 @@ input {
 }
 
 .practice-card-body {
-  padding: 24px 28px 26px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(22px, 2.8vw, 38px) clamp(20px, 3vw, 44px);
 }
 
 .practice-card-meta {
@@ -840,15 +973,15 @@ input {
 .practice-counter-badge {
   background: var(--german-yellow-soft);
   color: var(--german-gold-ink);
-  font-size: 12px;
+  font-size: clamp(12px, 0.9vw, 13.5px);
   font-weight: 700;
-  padding: 4px 11px;
+  padding: 5px 13px;
   border-radius: 9999px;
 }
 
 .practice-prompt {
   text-align: center;
-  padding: 4px 0 24px;
+  padding: clamp(6px, 1.2vh, 14px) 0 clamp(20px, 2.6vh, 30px);
 }
 
 @keyframes mascotPop {
@@ -892,7 +1025,7 @@ input {
 .practice-german-word {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(30px, 5vw, 44px);
+  font-size: clamp(32px, 4.4vw, 60px);
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.02em;
@@ -902,12 +1035,12 @@ input {
 .practice-native-pron {
   display: inline-flex;
   align-items: center;
-  padding: 6px 14px;
+  padding: 7px 16px;
   border-radius: 9999px;
   background: var(--german-yellow-soft);
   color: var(--german-black);
   font-family: var(--font-lang);
-  font-size: clamp(15px, 2.2vw, 19px);
+  font-size: clamp(15px, 1.5vw, 21px);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -921,7 +1054,7 @@ input {
 .practice-english-meaning {
   margin: 0;
   font-family: var(--font-lang);
-  font-size: 16px;
+  font-size: clamp(16px, 1.35vw, 21px);
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -947,10 +1080,10 @@ input {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-width: 156px;
-  padding: 12px 22px;
+  min-width: clamp(148px, 13vw, 196px);
+  padding: clamp(12px, 1.1vw, 16px) clamp(20px, 2vw, 30px);
   border-radius: 10px;
-  font-size: 14.5px;
+  font-size: clamp(14.5px, 1.05vw, 16.5px);
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease,
@@ -1122,7 +1255,7 @@ input {
 .nav-action-btn,
 .nav-secondary-btn {
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: clamp(13.5px, 0.95vw, 15px);
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease,
@@ -1130,7 +1263,7 @@ input {
 }
 
 .nav-action-btn {
-  padding: 9px 16px;
+  padding: clamp(9px, 0.8vw, 12px) clamp(16px, 1.4vw, 24px);
   background: #ffffff;
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
@@ -1176,21 +1309,22 @@ input {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
+  gap: clamp(9px, 0.9vw, 13px);
 }
 
 .word-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 8px;
+  gap: 9px;
+  padding: clamp(8px, 0.75vw, 12px) clamp(14px, 1.25vw, 19px) clamp(8px, 0.75vw, 12px) clamp(8px, 0.7vw, 11px);
   border-radius: 9999px;
   border: 1px solid var(--border-light);
   background: #ffffff;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: clamp(12.5px, 0.95vw, 14.5px);
   font-weight: 600;
   cursor: pointer;
+  max-width: 100%;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   transition: transform 0.15s ease, box-shadow 0.15s ease,
     border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -1213,12 +1347,12 @@ input {
 }
 
 .word-pill-num {
-  width: 22px;
-  height: 22px;
+  width: clamp(22px, 1.7vw, 27px);
+  height: clamp(22px, 1.7vw, 27px);
   border-radius: 9999px;
   background: #f5f5f5;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: clamp(11px, 0.8vw, 12.5px);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1239,9 +1373,9 @@ input {
 
 /* ==================== MODULE QUIZ ==================== */
 .module-quiz-wrap {
-  max-width: 680px;
+  max-width: clamp(640px, 56vw, 880px);
   width: 100%;
-  margin: 8px auto 0;
+  margin: auto;
 }
 
 .quiz-card {
@@ -1445,8 +1579,8 @@ input {
 
 /* ==================== FOOTER ==================== */
 .app-footer {
-  margin-top: 40px;
-  padding: 20px;
+  margin-top: 20px;
+  padding: 18px 20px;
   border-top: 1px solid var(--border-light);
   display: flex;
   flex-direction: row;

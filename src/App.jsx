@@ -3,7 +3,7 @@ import Navbar from './components/Navbar.jsx';
 import ModuleCard from './components/ModuleCard.jsx';
 import ModulePage from './components/ModulePage.jsx';
 import { stopGermanSpeech } from './components/SpeechControls.jsx';
-import { MODULES } from './data/modules.js';
+import { MODULE_CATEGORIES, MODULES } from './data/modules.js';
 import { GERMAN_WORDS } from './data/germanWords.js';
 import {
   MODULE_TITLES_BY_LANG,
@@ -32,6 +32,7 @@ function SkeletonCard() {
 export default function App() {
   const [selectedModuleId, setSelectedModuleId] = useState(null);
   const [initialWordIndex, setInitialWordIndex] = useState(0);
+  const [activeCategory, setActiveCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceLang, setSourceLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
@@ -50,6 +51,10 @@ export default function App() {
     const query = searchQuery.trim().toLocaleLowerCase('de-DE');
 
     return MODULES.filter((mod) => {
+      if (activeCategory !== 'ALL' && mod.category !== activeCategory) {
+        return false;
+      }
+
       if (!query) return true;
 
       const words = GERMAN_WORDS[mod.id] || [];
@@ -73,7 +78,7 @@ export default function App() {
 
       return matchesMeta || matchesWord;
     });
-  }, [searchQuery, sourceLang]);
+  }, [activeCategory, searchQuery, sourceLang]);
 
   const activeModule = useMemo(
     () => MODULES.find((m) => m.id === selectedModuleId) || null,
@@ -81,6 +86,13 @@ export default function App() {
   );
 
   const handleGoHome = () => {
+    stopGermanSpeech();
+    setSelectedModuleId(null);
+    setInitialWordIndex(0);
+    setActiveCategory('ALL');
+  };
+
+  const handleBackToModules = () => {
     stopGermanSpeech();
     setSelectedModuleId(null);
     setInitialWordIndex(0);
@@ -118,7 +130,7 @@ export default function App() {
           words={GERMAN_WORDS[activeModule.id] || []}
           initialWordIndex={initialWordIndex}
           sourceLang={sourceLang}
-          onBack={handleGoHome}
+          onBack={handleBackToModules}
         />
       ) : (
         <div className="home-main">
@@ -143,6 +155,28 @@ export default function App() {
               </div>
             </div>
           </section>
+
+          <div className="category-bar-wrap">
+            <nav className="category-bar" aria-label="Module categories">
+              <div className="category-tabs-list" role="tablist">
+                {MODULE_CATEGORIES.map((cat) => {
+                  const isActive = activeCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={`category-tab-btn ${isActive ? 'is-active' : ''}`}
+                      onClick={() => setActiveCategory(cat.id)}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          </div>
 
           <main className="modules-section" aria-label="Learning Modules">
             {isLoading ? (
@@ -169,7 +203,10 @@ export default function App() {
                 <button
                   type="button"
                   className="nav-action-btn"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => {
+                    setSearchQuery('');
+                    setActiveCategory('ALL');
+                  }}
                 >
                   Show All Modules
                 </button>

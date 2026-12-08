@@ -4,6 +4,7 @@ import ModuleQuiz from './ModuleQuiz.jsx';
 import { stopGermanSpeech } from './SpeechControls.jsx';
 import {
   getModuleTitle,
+  getWordMeaning,
   getUIText,
   isRtlLanguage,
 } from '../data/translations/index.js';
@@ -149,8 +150,8 @@ export default function ModulePage({
                     <span className="word-pill-num">
                       {item.label || idx + 1}
                     </span>
-                    <span className="word-pill-text" lang="de">
-                      {item.german}
+                    <span className="word-pill-text" dir={rtl ? 'rtl' : 'ltr'}>
+                      {getWordMeaning(item, sourceLang)}
                     </span>
                   </button>
                 );
