@@ -369,6 +369,8 @@ export default function SpeechControls({
   const [interimText, setInterimText] = useState('');
   const [speechError, setSpeechError] = useState('');
   const [hasListened, setHasListened] = useState(false);
+  const [listenCount, setListenCount] = useState(0);
+  const [isSlowSpeaking, setIsSlowSpeaking] = useState(false);
   const [voices, setVoices] = useState([]);
 
   const recognitionRef = useRef(null);
@@ -420,6 +422,7 @@ export default function SpeechControls({
     clearListeningTimers();
     stopGermanSpeech();
     setIsSpeaking(false);
+    setIsSlowSpeaking(false);
     setInterimText('');
     latestTranscriptsRef.current = [];
     if (recognitionRef.current) {
@@ -438,6 +441,8 @@ export default function SpeechControls({
     stopAllAudioAndMic();
     setSpeechError('');
     setHasListened(false);
+    setListenCount(0);
+    setIsSlowSpeaking(false);
 
     return () => {
       isMountedRef.current = false;
@@ -486,10 +491,16 @@ export default function SpeechControls({
     window.speechSynthesis.cancel();
     window.speechSynthesis.resume?.();
 
+    const nextCount = listenCount + 1;
+    const shouldSpeakSlow = nextCount % 2 === 0;
+    setListenCount(nextCount);
+    setHasListened(true);
+    setIsSlowSpeaking(shouldSpeakSlow);
+
     const textToSpeak = word.speakText || word.german;
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
     utterance.lang = 'de-DE';
-    utterance.rate = 0.88;
+    utterance.rate = shouldSpeakSlow ? 0.55 : 0.88;
     utterance.pitch = 1.0;
 
     const currentVoices =
@@ -509,17 +520,19 @@ export default function SpeechControls({
     utterance.onend = () => {
       if (isMountedRef.current) {
         setIsSpeaking(false);
+        setIsSlowSpeaking(false);
       }
     };
 
     utterance.onerror = () => {
       if (isMountedRef.current) {
         setIsSpeaking(false);
+        setIsSlowSpeaking(false);
       }
     };
 
     window.speechSynthesis.speak(utterance);
-  }, [ttsSupported, voices, word.german, word.speakText]);
+  }, [listenCount, ttsSupported, voices, word.german, word.speakText]);
 
   const handleSpeak = useCallback(() => {
     if (!sttSupported) {
@@ -803,7 +816,9 @@ export default function SpeechControls({
           </svg>
           <span>
             {isSpeaking
-              ? strings.speaking
+              ? isSlowSpeaking
+                ? `${strings.speaking} (Slow)`
+                : strings.speaking
               : hasListened
                 ? strings.listenAgain
                 : strings.listen}

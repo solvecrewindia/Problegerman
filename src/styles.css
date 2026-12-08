@@ -524,16 +524,24 @@ input {
 
 .hero-subtitle {
   margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.55rem;
+  font-size: 0.96rem;
+  line-height: 1.45rem;
   max-width: 28rem;
-  padding-right: 90px;
+  padding-right: 124px;
   color: rgba(0, 0, 0, 0.82);
+}
+
+.hero-subtitle-desktop {
+  display: none;
+}
+
+.hero-subtitle-mobile {
+  display: inline;
 }
 
 .hero-ambassador-wrap {
   position: absolute;
-  right: -28px;
+  right: -30px;
   bottom: -32px;
   display: flex;
   align-items: flex-end;
@@ -560,7 +568,7 @@ input {
 .hero-ambassador-img {
   position: relative;
   z-index: 1;
-  height: 110px;
+  height: 104px;
   width: auto;
   display: block;
   object-fit: contain;
@@ -572,6 +580,14 @@ input {
     font-size: 1.125rem;
     line-height: 1.65rem;
     padding-right: 0;
+  }
+
+  .hero-subtitle-desktop {
+    display: inline;
+  }
+
+  .hero-subtitle-mobile {
+    display: none;
   }
 
   .hero-ambassador-wrap {
@@ -1745,6 +1761,14 @@ input {
   background: var(--retry-bg);
   border-color: var(--retry-border);
   color: var(--retry-text);
+}
+
+.floating-voice-toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--german-yellow);
+  flex-shrink: 0;
 }
 
 .floating-voice-btn-shell {

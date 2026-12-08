@@ -180,7 +180,16 @@ export default function App() {
             <div className="hero-banner-inner">
               <div className="hero-copy" dir={rtl ? 'rtl' : 'ltr'}>
                 <h2 className="hero-title">{strings.heroTitle}</h2>
-                <p className="hero-subtitle">{strings.heroSubtitle}</p>
+                <p className="hero-subtitle">
+                  <span className="hero-subtitle-desktop">
+                    {strings.heroSubtitle}
+                  </span>
+                  <span className="hero-subtitle-mobile">
+                    {sourceLang === 'en'
+                      ? 'Free German A1 audio & speaking practice.'
+                      : strings.heroSubtitle}
+                  </span>
+                </p>
               </div>
 
               <div className="hero-ambassador-wrap" aria-hidden="true">

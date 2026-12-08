@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MODULES } from '../data/modules.js';
 import { GERMAN_WORDS } from '../data/germanWords.js';
 import {
@@ -379,14 +379,48 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       : null;
 
   const [isListening, setIsListening] = useState(false);
+  const [noticeText, setNoticeText] = useState('');
 
   const recognitionRef = useRef(null);
+  const noticeTimerRef = useRef(null);
+  const silenceTimerRef = useRef(null);
   const isMountedRef = useRef(true);
+
+  const clearNoticeTimer = useCallback(() => {
+    if (noticeTimerRef.current) {
+      window.clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+  }, []);
+
+  const clearSilenceTimer = useCallback(() => {
+    if (silenceTimerRef.current) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+  }, []);
+
+  const showNotice = useCallback(
+    (text, duration = 3500) => {
+      clearNoticeTimer();
+      setNoticeText(text);
+      if (duration > 0) {
+        noticeTimerRef.current = window.setTimeout(() => {
+          if (isMountedRef.current) {
+            setNoticeText('');
+          }
+        }, duration);
+      }
+    },
+    [clearNoticeTimer]
+  );
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      clearNoticeTimer();
+      clearSilenceTimer();
       if (recognitionRef.current) {
         try {
           recognitionRef.current.abort();
@@ -396,14 +430,17 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
         recognitionRef.current = null;
       }
     };
-  }, []);
+  }, [clearNoticeTimer, clearSilenceTimer]);
 
   const handleToggleListen = () => {
     if (!SpeechRecognitionAPI) {
+      showNotice('Voice search is not supported in this browser.');
       return;
     }
 
     if (isListening && recognitionRef.current) {
+      clearSilenceTimer();
+      recognitionRef.current._userStopped = true;
       try {
         recognitionRef.current.stop();
       } catch {
@@ -413,6 +450,9 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
     }
 
     stopGermanSpeech();
+    clearNoticeTimer();
+    clearSilenceTimer();
+    setNoticeText('');
 
     try {
       const recognition = new SpeechRecognitionAPI();
@@ -423,21 +463,39 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
       recognitionRef.current = recognition;
 
       let handledFinal = false;
+      let handledError = false;
+      let sawSpeech = false;
 
       recognition.onstart = () => {
         if (!isMountedRef.current) return;
         setIsListening(true);
+        silenceTimerRef.current = window.setTimeout(() => {
+          if (!isMountedRef.current || handledFinal || sawSpeech) return;
+          handledError = true;
+          showNotice("I couldn't hear anything. Please try again.");
+          try {
+            recognition.stop();
+          } catch {
+            // Ignore stop error
+          }
+        }, 6500);
       };
 
       recognition.onresult = (event) => {
         if (!isMountedRef.current || handledFinal) return;
+        sawSpeech = true;
+        clearSilenceTimer();
 
         const transcripts = [];
         let isFinal = false;
+        let primary = '';
 
         for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
           if (result.isFinal) isFinal = true;
+          if (i === 0 && result[0]?.transcript) {
+            primary = result[0].transcript.trim();
+          }
           for (let k = 0; k < result.length; k += 1) {
             const t = result[k]?.transcript?.trim();
             if (t && !transcripts.includes(t)) {
@@ -457,33 +515,71 @@ export default function FloatingVoiceJump({ sourceLang = 'en', onNavigate }) {
           }
 
           if (match) {
+            setNoticeText('');
             onNavigate(match.moduleId, match.wordIndex);
+          } else {
+            showNotice(
+              primary
+                ? `No word found for "${primary}".`
+                : "I couldn't hear anything. Please try again."
+            );
           }
         }
       };
 
-      recognition.onerror = () => {
+      recognition.onerror = (event) => {
         if (!isMountedRef.current) return;
+        clearSilenceTimer();
+        handledError = true;
         setIsListening(false);
         recognitionRef.current = null;
+
+        if (
+          event.error === 'aborted' ||
+          event.error === 'not-allowed' ||
+          event.error === 'service-not-allowed'
+        ) {
+          return;
+        }
+
+        if (event.error === 'no-speech') {
+          showNotice("I couldn't hear anything. Please try again.");
+        } else {
+          showNotice("I couldn't hear anything. Check your mic and try again.");
+        }
       };
 
       recognition.onend = () => {
         if (!isMountedRef.current) return;
+        clearSilenceTimer();
+        const userStopped = Boolean(recognition._userStopped);
         setIsListening(false);
         recognitionRef.current = null;
+
+        if (!handledFinal && !handledError && !userStopped) {
+          showNotice("I couldn't hear anything. Please try again.");
+        }
       };
 
       setIsListening(true);
       recognition.start();
     } catch {
+      clearSilenceTimer();
       setIsListening(false);
       recognitionRef.current = null;
+      showNotice("I couldn't hear anything. Please try again.");
     }
   };
 
   return (
     <div className="floating-voice-wrap">
+      {noticeText && (
+        <div className="floating-voice-toast" role="status" aria-live="polite">
+          <span className="floating-voice-toast-dot" aria-hidden="true" />
+          <span>{noticeText}</span>
+        </div>
+      )}
+
       <div
         className={`floating-voice-btn-shell ${
           isListening ? 'is-listening' : ''
