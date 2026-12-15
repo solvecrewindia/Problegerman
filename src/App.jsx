@@ -2,12 +2,24 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Navbar from './components/Navbar.jsx';
 import ModuleCard from './components/ModuleCard.jsx';
 import ModulePage from './components/ModulePage.jsx';
+import NotebookPage from './components/NotebookPage.jsx';
 import FloatingVoiceJump from './components/FloatingVoiceJump.jsx';
 import AdBanner from './components/AdBanner.jsx';
 import LegalModal from './components/LegalModal.jsx';
 import { ADS_CONFIG } from './config/adsConfig.js';
+import {
+  clearSavedWords,
+  getSavedWords,
+  removeSavedWord,
+  toggleSaveWord,
+} from './utils/wordlistStorage.js';
 import { stopGermanSpeech } from './components/SpeechControls.jsx';
-import { MODULE_CATEGORIES, MODULES } from './data/modules.js';
+import {
+  CEFR_LEVELS,
+  MODULE_CATEGORIES,
+  MODULES,
+  getModuleLevel,
+} from './data/modules.js';
 import { GERMAN_WORDS } from './data/germanWords.js';
 import {
   MODULE_TITLES_BY_LANG,
@@ -23,12 +35,20 @@ export default function App() {
   const [initialWordIndex, setInitialWordIndex] = useState(0);
   const [navToken, setNavToken] = useState(0);
   const [activeCategory, setActiveCategory] = useState('ALL');
+  const [activeLevel, setActiveLevel] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [sourceLang, setSourceLang] = useState('en');
   const [isLoading, setIsLoading] = useState(true);
   const [showSplash, setShowSplash] = useState(true);
   const [legalDoc, setLegalDoc] = useState(null);
+  const [isNotebookOpen, setIsNotebookOpen] = useState(false);
+  const [savedWords, setSavedWords] = useState(() => getSavedWords());
   const splashTimersRef = useRef([]);
+
+  const savedWordIds = useMemo(
+    () => new Set(savedWords.map((w) => w.id)),
+    [savedWords]
+  );
 
   const clearSplashTimers = () => {
     splashTimersRef.current.forEach((id) => window.clearTimeout(id));
@@ -70,6 +90,10 @@ export default function App() {
         return false;
       }
 
+      if (activeLevel !== 'ALL' && getModuleLevel(mod) !== activeLevel) {
+        return false;
+      }
+
       if (!query) return true;
 
       const words = GERMAN_WORDS[mod.id] || [];
@@ -93,7 +117,7 @@ export default function App() {
 
       return matchesMeta || matchesWord;
     });
-  }, [activeCategory, searchQuery, sourceLang]);
+  }, [activeCategory, activeLevel, searchQuery, sourceLang]);
 
   const activeModule = useMemo(
     () => MODULES.find((m) => m.id === selectedModuleId) || null,
@@ -103,22 +127,45 @@ export default function App() {
   const handleGoHome = () => {
     stopGermanSpeech();
     setSelectedModuleId(null);
+    setIsNotebookOpen(false);
     setInitialWordIndex(0);
     setActiveCategory('ALL');
+    setActiveLevel('ALL');
   };
 
   const handleBackToModules = () => {
     stopGermanSpeech();
     setSelectedModuleId(null);
+    setIsNotebookOpen(false);
     setInitialWordIndex(0);
   };
 
   const handleSelectModule = (moduleId, wordIndex = 0) => {
     stopGermanSpeech();
+    setIsNotebookOpen(false);
     setSelectedModuleId(moduleId);
     setInitialWordIndex(wordIndex);
     setNavToken((prev) => prev + 1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleSaveWord = (word, mod) => {
+    const { list } = toggleSaveWord({
+      ...word,
+      moduleId: mod.id,
+      moduleTitle: mod.title,
+      level: getModuleLevel(mod),
+    });
+    setSavedWords(list);
+  };
+
+  const handleOpenSavedWord = (moduleId, wordId) => {
+    const words = GERMAN_WORDS[moduleId] || [];
+    const idx = Math.max(
+      0,
+      words.findIndex((w) => w.id === wordId)
+    );
+    handleSelectModule(moduleId, idx);
   };
 
   const handleVoiceNavigate = (moduleId, wordIndex = 0) => {
@@ -159,18 +206,36 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         onGoHome={handleGoHome}
-        showSearch={!activeModule}
+        showSearch={!activeModule && !isNotebookOpen}
         sourceLang={sourceLang}
         onSourceLangChange={setSourceLang}
+        savedCount={savedWords.length}
+        onOpenNotebook={() => {
+          stopGermanSpeech();
+          setSelectedModuleId(null);
+          setIsNotebookOpen(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
-      {activeModule ? (
+      {isNotebookOpen ? (
+        <NotebookPage
+          savedWords={savedWords}
+          sourceLang={sourceLang}
+          onBack={handleBackToModules}
+          onRemove={(id) => setSavedWords(removeSavedWord(id))}
+          onClearAll={() => setSavedWords(clearSavedWords())}
+          onOpenWord={handleOpenSavedWord}
+        />
+      ) : activeModule ? (
         <ModulePage
           key={`${activeModule.id}-${navToken}`}
           module={activeModule}
           words={GERMAN_WORDS[activeModule.id] || []}
           initialWordIndex={initialWordIndex}
           sourceLang={sourceLang}
+          savedWordIds={savedWordIds}
+          onToggleSaveWord={handleToggleSaveWord}
           onBack={handleBackToModules}
         />
       ) : (
@@ -228,6 +293,23 @@ export default function App() {
                 })}
               </div>
             </nav>
+
+            <div className="level-filter-row" role="group" aria-label="CEFR Level filter">
+              {CEFR_LEVELS.map((lvl) => {
+                const isActive = activeLevel === lvl.id;
+                return (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    className={`level-filter-pill ${isActive ? 'is-active' : ''}`}
+                    onClick={() => setActiveLevel(lvl.id)}
+                  >
+                    {lvl.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <main className="modules-section" aria-label="Learning Modules">
@@ -282,6 +364,7 @@ export default function App() {
                   onClick={() => {
                     setSearchQuery('');
                     setActiveCategory('ALL');
+                    setActiveLevel('ALL');
                   }}
                 >
                   Show All Modules

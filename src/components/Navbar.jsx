@@ -59,6 +59,8 @@ export default function Navbar({
   showSearch = true,
   sourceLang = 'en',
   onSourceLangChange,
+  savedCount = 0,
+  onOpenNotebook,
 }) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -142,6 +144,20 @@ export default function Navbar({
               aria-label="Open search"
             >
               <SearchIcon />
+            </button>
+          )}
+
+          {onOpenNotebook && (
+            <button
+              type="button"
+              className="notebook-nav-btn"
+              onClick={onOpenNotebook}
+              aria-label={`Open My Notebook (${savedCount} saved words)`}
+            >
+              <span>Notebook</span>
+              {savedCount > 0 && (
+                <span className="notebook-nav-badge">{savedCount}</span>
+              )}
             </button>
           )}
 

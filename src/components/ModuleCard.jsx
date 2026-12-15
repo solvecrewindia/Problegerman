@@ -1,9 +1,11 @@
 import React from 'react';
 import { getModuleTitle, isRtlLanguage } from '../data/translations/index.js';
+import { getModuleLevel } from '../data/modules.js';
 
 export default function ModuleCard({ module, sourceLang = 'en', onSelect }) {
   const displayTitle = getModuleTitle(module, sourceLang);
   const rtl = isRtlLanguage(sourceLang);
+  const level = getModuleLevel(module);
 
   return (
     <button
@@ -23,6 +25,9 @@ export default function ModuleCard({ module, sourceLang = 'en', onSelect }) {
         </h3>
         <div className="module-card-footer">
           <span className="module-card-subtitle">{module.germanTitle}</span>
+          <span className={`module-level-badge level-${level.toLowerCase()}`}>
+            {level}
+          </span>
         </div>
       </div>
     </button>

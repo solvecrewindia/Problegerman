@@ -16,6 +16,8 @@ export default function PracticeCard({
   onPrev,
   onNext,
   onStartQuiz,
+  isSaved = false,
+  onToggleSave,
   sourceLang = 'en',
 }) {
   const controlsRef = useRef(null);
@@ -47,6 +49,16 @@ export default function PracticeCard({
           <span className="practice-counter-badge">
             {currentIndex + 1} / {totalCount}
           </span>
+          {onToggleSave && (
+            <button
+              type="button"
+              className={`save-word-btn ${isSaved ? 'is-saved' : ''}`}
+              onClick={() => onToggleSave(word)}
+              aria-pressed={isSaved}
+            >
+              {isSaved ? 'Saved ✓' : '+ Save'}
+            </button>
+          )}
         </div>
 
         <div className="practice-prompt">

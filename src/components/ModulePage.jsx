@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PracticeCard from './PracticeCard.jsx';
 import ModuleQuiz from './ModuleQuiz.jsx';
+import Easy123Drill from './Easy123Drill.jsx';
 import { stopGermanSpeech } from './SpeechControls.jsx';
 import {
   getModuleTitle,
@@ -14,11 +15,14 @@ export default function ModulePage({
   words,
   initialWordIndex = 0,
   sourceLang = 'en',
+  savedWordIds,
+  onToggleSaveWord,
   onBack,
 }) {
   const [currentIndex, setCurrentIndex] = useState(initialWordIndex);
   const [feedback, setFeedback] = useState(null);
   const [isQuizMode, setIsQuizMode] = useState(false);
+  const [isDrillMode, setIsDrillMode] = useState(false);
 
   const strings = getUIText(sourceLang);
   const displayModuleTitle = getModuleTitle(module, sourceLang);
@@ -28,6 +32,7 @@ export default function ModulePage({
     setCurrentIndex(initialWordIndex);
     setFeedback(null);
     setIsQuizMode(false);
+    setIsDrillMode(false);
   }, [module.id, initialWordIndex]);
 
   useEffect(() => {
@@ -99,9 +104,55 @@ export default function ModulePage({
           <h1 dir={rtl ? 'rtl' : 'ltr'}>{displayModuleTitle}</h1>
           <span className="module-topbar-german">{module.germanTitle}</span>
         </div>
+
+        <div className="module-mode-tabs" role="tablist" aria-label="Study mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isQuizMode && !isDrillMode}
+            className={`level-filter-pill ${
+              !isQuizMode && !isDrillMode ? 'is-active' : ''
+            }`}
+            onClick={() => {
+              stopGermanSpeech();
+              setIsQuizMode(false);
+              setIsDrillMode(false);
+            }}
+          >
+            Cards
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isDrillMode}
+            className={`level-filter-pill ${isDrillMode ? 'is-active' : ''}`}
+            onClick={() => {
+              stopGermanSpeech();
+              setIsQuizMode(false);
+              setIsDrillMode(true);
+            }}
+          >
+            1-2-3 Drill
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isQuizMode}
+            className={`level-filter-pill ${isQuizMode ? 'is-active' : ''}`}
+            onClick={() => {
+              stopGermanSpeech();
+              setIsDrillMode(false);
+              setIsQuizMode(true);
+            }}
+          >
+            Quiz
+          </button>
+        </div>
       </div>
 
-      {isQuizMode ? (
+      {isDrillMode ? (
+        <Easy123Drill />
+      ) : isQuizMode ? (
         <div className="module-quiz-wrap">
           <ModuleQuiz
             moduleTitle={displayModuleTitle}
@@ -132,6 +183,12 @@ export default function ModulePage({
                 stopGermanSpeech();
                 setIsQuizMode(true);
               }}
+              isSaved={Boolean(savedWordIds?.has(activeWord.id))}
+              onToggleSave={
+                onToggleSaveWord
+                  ? (w) => onToggleSaveWord(w, module)
+                  : undefined
+              }
               sourceLang={sourceLang}
             />
           </div>

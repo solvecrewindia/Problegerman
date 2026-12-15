@@ -23,17 +23,42 @@ function shuffleArray(items) {
 /**
  * Builds an alternating MCQ -> Speak -> MCQ -> Speak quiz from the module's words.
  */
+function buildClozePrompt(word) {
+  const clean = (word.german || '').trim();
+  const tokens = clean.split(/\s+/);
+  if (tokens.length >= 2) {
+    // Blank out the longest meaningful word in multi-word phrases
+    let targetIdx = tokens.length - 1;
+    let maxLen = 0;
+    tokens.forEach((t, i) => {
+      const stripped = t.replace(/[.,!?;:"'()]/g, '');
+      if (stripped.length > maxLen) {
+        maxLen = stripped.length;
+        targetIdx = i;
+      }
+    });
+    const rawTarget = tokens[targetIdx];
+    const answer = rawTarget.replace(/[.,!?;:"'()]/g, '');
+    const masked = tokens
+      .map((t, i) => (i === targetIdx ? t.replace(answer, '_____') : t))
+      .join(' ');
+    return { promptText: masked, expectedAnswer: answer };
+  }
+  return { promptText: '_____', expectedAnswer: clean };
+}
+
 function buildQuizQuestions(words) {
   if (!words || words.length === 0) return [];
 
   const totalQuestions = Math.min(
     6,
-    Math.max(2, words.length >= 4 ? 4 : words.length)
+    Math.max(3, words.length >= 4 ? 5 : words.length)
   );
   const picked = shuffleArray(words).slice(0, totalQuestions);
 
   return picked.map((targetWord, idx) => {
-    const type = idx % 2 === 0 ? 'mcq' : 'speak';
+    const mod = idx % 3;
+    const type = mod === 0 ? 'mcq' : mod === 1 ? 'cloze' : 'speak';
 
     if (type === 'mcq') {
       const distractorWords = shuffleArray(
@@ -48,6 +73,17 @@ function buildQuizQuestions(words) {
         word: targetWord,
         optionWords,
         correctWordId: targetWord.id,
+      };
+    }
+
+    if (type === 'cloze') {
+      const cloze = buildClozePrompt(targetWord);
+      return {
+        id: `q-${targetWord.id}-${idx}`,
+        type: 'cloze',
+        word: targetWord,
+        promptText: cloze.promptText,
+        expectedAnswer: cloze.expectedAnswer,
       };
     }
 
@@ -75,6 +111,8 @@ export default function ModuleQuiz({
 
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedWordId, setSelectedWordId] = useState(null);
+  const [clozeInput, setClozeInput] = useState('');
+  const [clozeResult, setClozeResult] = useState(null);
   const [speakFeedback, setSpeakFeedback] = useState(null);
   const [speakMood, setSpeakMood] = useState('sleep');
   const [showGermanHint, setShowGermanHint] = useState(false);
@@ -135,6 +173,8 @@ export default function ModuleQuiz({
     if (questionIndex < questions.length - 1) {
       setQuestionIndex((prev) => prev + 1);
       setSelectedWordId(null);
+      setClozeInput('');
+      setClozeResult(null);
       setSpeakFeedback(null);
       setSpeakMood('sleep');
       setShowGermanHint(false);
@@ -148,11 +188,36 @@ export default function ModuleQuiz({
     setQuizSeed((s) => s + 1);
     setQuestionIndex(0);
     setSelectedWordId(null);
+    setClozeInput('');
+    setClozeResult(null);
     setSpeakFeedback(null);
     setSpeakMood('sleep');
     setShowGermanHint(false);
     setResults([]);
     setIsFinished(false);
+  };
+
+  const handleSubmitCloze = (e) => {
+    e.preventDefault();
+    if (clozeResult !== null || !clozeInput.trim()) return;
+    const norm = (s) =>
+      s
+        .normalize('NFC')
+        .toLocaleLowerCase('de-DE')
+        .replace(/[.,!?;:"'()]/g, '')
+        .trim();
+    const isCorrect =
+      norm(clozeInput) === norm(activeQuestion.expectedAnswer);
+    if (isCorrect) {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
+    setClozeResult({
+      isCorrect,
+      expected: activeQuestion.expectedAnswer,
+    });
+    recordResult(activeQuestion, isCorrect, clozeInput.trim());
   };
 
   if (isFinished) {
@@ -239,7 +304,9 @@ export default function ModuleQuiz({
   const canAdvance =
     activeQuestion.type === 'mcq'
       ? selectedWordId !== null
-      : speakFeedback !== null;
+      : activeQuestion.type === 'cloze'
+        ? clozeResult !== null
+        : speakFeedback !== null;
 
   const baseQuestionMood =
     QUESTION_MOODS[questionIndex % QUESTION_MOODS.length];
@@ -249,6 +316,10 @@ export default function ModuleQuiz({
     if (selectedWordId !== null) {
       questionMood =
         selectedWordId === activeQuestion.correctWordId ? 'happy' : 'try';
+    }
+  } else if (activeQuestion.type === 'cloze') {
+    if (clozeResult !== null) {
+      questionMood = clozeResult.isCorrect ? 'happy' : 'try';
     }
   } else if (speakMood !== 'sleep') {
     questionMood = speakMood;
@@ -275,7 +346,11 @@ export default function ModuleQuiz({
             Question {questionIndex + 1} / {questions.length}
           </span>
           <span className="quiz-type-tag">
-            {activeQuestion.type === 'mcq' ? 'MCQ Check' : 'Speak Check'}
+            {activeQuestion.type === 'mcq'
+              ? 'MCQ Check'
+              : activeQuestion.type === 'cloze'
+                ? 'Type / Cloze'
+                : 'Speak Check'}
           </span>
         </div>
 
@@ -324,6 +399,50 @@ export default function ModuleQuiz({
                 );
               })}
             </div>
+          </div>
+        ) : activeQuestion.type === 'cloze' ? (
+          <div className="quiz-cloze-body">
+            <p className="quiz-instruction" dir={rtl ? 'rtl' : 'ltr'}>
+              Type the missing German word for:{' '}
+              <strong>{getWordMeaning(activeQuestion.word, sourceLang)}</strong>
+            </p>
+            <h2 className="practice-german-word" lang="de">
+              {activeQuestion.promptText}
+            </h2>
+            <form className="quiz-cloze-form" onSubmit={handleSubmitCloze}>
+              <input
+                type="text"
+                className="quiz-cloze-input"
+                placeholder="Type German word..."
+                value={clozeInput}
+                onChange={(e) => setClozeInput(e.target.value)}
+                disabled={clozeResult !== null}
+                lang="de"
+                autoComplete="off"
+              />
+              {clozeResult === null && (
+                <button
+                  type="submit"
+                  className="nav-action-btn nav-action-primary"
+                  disabled={!clozeInput.trim()}
+                >
+                  Check
+                </button>
+              )}
+            </form>
+            {clozeResult && (
+              <div
+                className={`practice-feedback ${
+                  clozeResult.isCorrect ? 'is-correct' : 'is-retry'
+                }`}
+              >
+                <div className="feedback-headline">
+                  {clozeResult.isCorrect
+                    ? 'Sehr gut! Correct!'
+                    : `Expected: ${clozeResult.expected}`}
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="quiz-speak-body">

@@ -1,5 +1,61 @@
 import { EXTRA_MODULES } from './extraModules.js';
 
+export const CEFR_LEVELS = [
+  { id: 'ALL', label: 'All Levels' },
+  { id: 'A1', label: 'A1' },
+  { id: 'A2', label: 'A2' },
+  { id: 'B1', label: 'B1' },
+  { id: 'B2', label: 'B2' },
+];
+
+const A2_MODULE_IDS = new Set([
+  'past-perfekt',
+  'separable-verbs',
+  'connectors-clauses',
+  'comparatives-superlatives',
+  'future-tense',
+  'dative-phrases',
+  'reflexive-verbs',
+  'polite-requests',
+  'ordinal-numbers',
+  'demonstratives',
+  'imperative-commands',
+  'accusative-sentences',
+  'time-prepositions-grammar',
+  'verb-conjugation-present',
+  'at-the-doctor',
+  'at-the-hotel',
+  'at-train-station',
+  'making-appointments',
+  'office-meetings',
+  'renting-apartment',
+  'study-exams',
+  'airport-flying',
+  'driving-traffic',
+  'bank-post-office',
+  'restaurant-complaints',
+  'giving-directions',
+  'personality-traits',
+  'daily-sentences-essential',
+  'shopping-sentences',
+  'travel-sentences',
+  'weekend-plans-sentences',
+  'polite-conversation-sentences',
+]);
+
+const B1_MODULE_IDS = new Set([
+  'job-interview',
+  'culture-idioms',
+  'likes-opinions',
+]);
+
+export function getModuleLevel(mod) {
+  if (mod.level) return mod.level;
+  if (B1_MODULE_IDS.has(mod.id)) return 'B1';
+  if (A2_MODULE_IDS.has(mod.id)) return 'A2';
+  return 'A1';
+}
+
 export const MODULE_CATEGORIES = [
   { id: 'ALL', label: 'ALL' },
   { id: 'DAILY_LIFE', label: 'DAILY LIFE' },
